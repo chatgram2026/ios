@@ -45,8 +45,14 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   `ChitgramSectionRow.visibleRows`), screenshots and recordings of content allowed everywhere
   (`setLayerDisableScreenshots` never hides, `screenCaptureEvents()` never fires, so nobody gets a screenshot
   notice) and saving of protected and disappearing photos and videos (message menu, viewer). OCR: Telegram's own
-  photo text recognition (copy, share, translate) covers it. Still to do: Android's Notifications section
-  (vibration in chats, silence non-contacts; iOS already plays Telegram for iPhone's own chat sounds), the
+  photo text recognition (copy, share, translate) covers it. Also (2026-12-01): a chat's "Deleted messages" list
+  (More menu; `chitgramDeletedMessagesController`, TelegramCore `chitgramDeletedMessages` scans the latest 3000),
+  view-once and timed photos/videos kept after they run out while "Deleted messages" is on
+  (`chitgramKeepExpiredMedia` in ManagedAutoremoveMessageOperations), and Android's Notifications section
+  (Chitgram settings: vibration in the open chat `chat_vibrate`, action 252; silence non-contacts
+  `silence_non_contacts`, switch 245; the main app keeps each account's contact ids in the app group as
+  `chitgram_contacts_<record id>` for the notification extension; `chitgramShouldSilenceNonContact`). Still to do:
+  Android's preview of earlier versions under an edited message's text (iOS has the edit history screen), the
   roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a

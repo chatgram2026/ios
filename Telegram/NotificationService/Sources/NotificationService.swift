@@ -1515,6 +1515,11 @@ private final class NotificationServiceHandler {
                             } else if let sound = aps["sound"] as? String {
                                 content.sound = sound
                             }
+                            // Chitgram: a private chat with someone not in the contacts arrives silently, if chosen
+                            // (Android ChatSounds "Silence non-contacts"; the contacts come from the main app).
+                            if chitgramShouldSilenceNonContact(accountRecordId: recordId.int64, peerId: peerId) {
+                                content.sound = nil
+                            }
 
                             if let storyId {
                                 if isReaction {

@@ -82,6 +82,12 @@ func managedAutoremoveMessageOperations(network: Network, postbox: Postbox, isRe
                     Logger.shared.log("Autoremove", "Performing autoremove for \(entry.messageId), isRemove: \(isRemove)")
 
                     if let message = transaction.getMessage(entry.messageId) {
+                        // Chitgram: with "Deleted messages" on, a view-once or timed photo or video stays in the chat
+                        // (marked deleted, its media kept), as on Android. A chat's own auto-delete timer (isRemove in
+                        // a cloud chat) still deletes.
+                        if (message.id.peerId.namespace == Namespaces.Peer.SecretChat || !isRemove) && chitgramKeepExpiredMedia(transaction: transaction, mediaBox: postbox.mediaBox, message: message) {
+                            return
+                        }
                         if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
                             _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [entry.messageId])
                         } else {
@@ -199,3 +205,33 @@ func managedAutoexpireStoryOperations(network: Network, postbox: Postbox) -> Sig
     }
 }
 
+/// Chitgram: keeps an incoming view-once or timed photo or video whose time ran out, as Android's delete-save does:
+/// its timers are taken off, it is marked deleted (shown with the 🗑 label) and its media is copied aside. False for
+/// anything else, which Telegram then expires or deletes as usual.
+private func chitgramKeepExpiredMedia(transaction: Transaction, mediaBox: MediaBox, message: Message) -> Bool {
+    if !isNovagramShowDeletedMessagesEnabled || !message.flags.contains(.Incoming) {
+        return false
+    }
+    let hasPhotoOrVideo = message.media.contains(where: { media in
+        if media is TelegramMediaImage {
+            return true
+        }
+        if let file = media as? TelegramMediaFile, file.isVideo, !file.isInstantVideo {
+            return true
+        }
+        return false
+    })
+    if !hasPhotoOrVideo {
+        return false
+    }
+    var attributes = message.attributes.filter { attribute in
+        return !(attribute is AutoclearTimeoutMessageAttribute) && !(attribute is AutoremoveTimeoutMessageAttribute) && !(attribute is DeletedMessageAttribute)
+    }
+    attributes.append(DeletedMessageAttribute(timestamp: Int32(Date().timeIntervalSince1970)))
+    let storeForwardInfo = message.forwardInfo.flatMap(StoreMessageForwardInfo.init)
+    transaction.updateMessage(message.id, update: { _ in
+        return .update(StoreMessage(id: message.id, customStableId: nil, globallyUniqueId: message.globallyUniqueId, groupingKey: message.groupingKey, threadId: message.threadId, timestamp: message.timestamp, flags: StoreMessageFlags(message.flags), tags: message.tags, globalTags: message.globalTags, localTags: message.localTags, forwardInfo: storeForwardInfo, authorId: message.author?.id, text: message.text, attributes: attributes, media: message.media))
+    })
+    chitgramArchiveDeletedMedia(mediaBox: mediaBox, message: message)
+    return true
+}

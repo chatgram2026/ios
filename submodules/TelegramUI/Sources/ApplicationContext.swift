@@ -36,6 +36,7 @@ import NovagramTips
 import NovagramUpdateCheck
 import NovagramUnreadReminder
 import NovagramMessenger
+import ChitgramSettings
 import NewsFeedSupport
 
 final class UnauthorizedApplicationContext {
@@ -350,6 +351,8 @@ final class AuthorizedApplicationContext {
                         }
                     }
                     
+                    // Chitgram: whether the message's chat is the one on screen (before a silent message counts as visible).
+                    let chitgramChatOpen = chatIsVisible
                     if !notify {
                         chatIsVisible = true
                     }
@@ -392,11 +395,19 @@ final class AuthorizedApplicationContext {
                             if !isMuted {
                                 if firstMessage.id.peerId == context.account.peerId, !firstMessage.flags.contains(.WasScheduled) {
                                 } else {
-                                    if inAppNotificationSettings.playSounds {
+                                    // Chitgram: a private chat with someone not in the contacts stays silent, if chosen
+                                    // (Android ChatSounds "Silence non-contacts").
+                                    let chitgramSilent = chitgramShouldSilenceNonContact(accountRecordId: context.account.id.int64, peerId: firstMessage.id.peerId)
+                                    if inAppNotificationSettings.playSounds && !chitgramSilent {
                                         serviceSoundManager.playIncomingMessageSound()
                                     }
-                                    if inAppNotificationSettings.vibrate {
+                                    if inAppNotificationSettings.vibrate && !chitgramSilent {
                                         serviceSoundManager.playVibrationSound()
+                                    }
+                                    // Chitgram: Android's "Vibration in chats": a message arriving in the open chat vibrates
+                                    // as chosen in Chitgram settings.
+                                    if chitgramChatOpen {
+                                        ChitgramChatVibration.vibrateInChat()
                                     }
                                 }
                             }

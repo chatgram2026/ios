@@ -687,7 +687,7 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .chitgramHeader(_, text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
         case let .chitgramAction(_, id, title, label):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: id == 251 ? "phone.fill" : "waveform", color: .violet), title: title, label: label, sectionId: self.section, style: .blocks, action: {
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: id == 252 ? "iphone.radiowaves.left.and.right" : (id == 251 ? "phone.fill" : "waveform"), color: id == 252 ? .orange : .violet), title: title, label: label, sectionId: self.section, style: .blocks, action: {
                 arguments.openChitgramAction(id)
             }, tag: self.novagramTag)
         case let .chitgramFooter(_, text):
@@ -1866,6 +1866,10 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     entries.append(.chitgramAction(presentationData.theme, 250, ChitgramStrings.get(831), ChitgramVoiceChanger.messages.title()))
     entries.append(.chitgramAction(presentationData.theme, 251, ChitgramStrings.get(833), ChitgramVoiceChanger.calls.title()))
     entries.append(.chitgramFooter(6, ChitgramStrings.get(832)))
+    // Chitgram: Android's Notifications section (ChatSounds). Telegram for iPhone's own chat sounds are already this
+    // app's, so only the vibration and the silencing are here.
+    entries.append(.chitgramAction(presentationData.theme, 252, ChitgramStrings.get(883), ChitgramChatVibration.currentTitle()))
+    entries.append(.chitgramSwitch(presentationData.theme, 245, ChitgramPreferences.Key.silenceNonContacts.rawValue, ChitgramStrings.get(889), ChitgramStrings.get(890), ChitgramPreferences.shared.bool(.silenceNonContacts)))
 
     // Chitgram: Android's layout (FenixSettings): its sections first, under its headers; Novagram's other rows
     // follow in their own sections.
@@ -1878,7 +1882,7 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
 
 /// Chitgram: the sections of Android's Chitgram settings screen (FenixSettings), in its order, by their titles' ids.
 /// A section with no row here (the voice changer, the message field) gets no header.
-private let chitgramAndroidSectionTitles: [Int] = [135, 234, 237, 228, 244, 190, 810, 353, 380, 240, 262, 269, 318, 356]
+private let chitgramAndroidSectionTitles: [Int] = [135, 234, 237, 228, 244, 190, 810, 353, 380, 240, 262, 269, 880, 318, 356]
 
 private func chitgramAndroidSectionId(_ index: Int32) -> ItemListSectionId {
     return 100 + index
@@ -1979,12 +1983,17 @@ private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListS
         place = (11, 30)
     case .reminderFooter:
         place = (11, 900)
+    // Notifications (Android ChatSounds): vibration in the open chat, silence non-contacts.
+    case let .chitgramAction(_, id, _, _) where id == 252:
+        place = (12, 10)
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 245:
+        place = (12, 20)
     // Security.
     case .blockForeignUsers:
-        place = (12, 10)
+        place = (13, 10)
     // Support.
     case .aboutRow:
-        place = (13, 10)
+        place = (14, 10)
     default:
         place = nil
     }
@@ -2064,6 +2073,8 @@ private func chitgramSwitchSymbol(_ key: String) -> String {
         return "clock.fill"
     case .dictationMicEnabled:
         return "waveform"
+    case .silenceNonContacts:
+        return "bell.slash.fill"
     default:
         return "switch.2"
     }
@@ -2962,6 +2973,28 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
             pushControllerImpl?(chitgramVoiceChangerController(context: context, forCall: false))
         case 251:
             pushControllerImpl?(chitgramVoiceChangerController(context: context, forCall: true))
+        case 252:
+            // Vibration in chats (Android ChatSounds): pick one, felt once as it is picked.
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
+            let actionSheet = ActionSheetController(presentationData: presentationData)
+            var items: [ActionSheetItem] = [ActionSheetTextItem(title: ChitgramStrings.get(883))]
+            for mode in 0 ..< ChitgramChatVibration.modeCount {
+                items.append(ActionSheetButtonItem(title: ChitgramChatVibration.title(mode), action: { [weak actionSheet] in
+                    actionSheet?.dismissAnimated()
+                    ChitgramPreferences.shared.set(mode, for: .chatVibrate)
+                    ChitgramChatVibration.vibrate(mode: mode)
+                }))
+            }
+            actionSheet.setItemGroups([
+                ActionSheetItemGroup(items: items),
+                ActionSheetItemGroup(items: [
+                    ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                        actionSheet?.dismissAnimated()
+                    })
+                ])
+            ])
+            presentControllerImpl?(actionSheet)
         default:
             break
         }

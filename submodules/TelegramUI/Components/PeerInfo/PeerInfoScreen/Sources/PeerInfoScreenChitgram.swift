@@ -32,6 +32,17 @@ extension PeerInfoScreenNode {
             self.controller?.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: "\(chatId) \(ChitgramStrings.get(41))"), elevatedLayout: false, action: { _ in return false }), in: .current)
         })))
 
+        // Deleted messages kept in this chat (Android 1.0.14, chat settings › Deleted messages).
+        items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(868), icon: { theme in
+            return generateTintedImage(image: UIImage(systemName: "trash"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] _, f in
+            f(.dismissWithoutContent)
+            guard let self else {
+                return
+            }
+            self.controller?.push(chitgramDeletedMessagesController(context: self.context, peer: peer))
+        })))
+
         // Voice to text (Android `VoiceTranslateSheet`): pick the languages, then dictate into the chat's input box.
         if self.peerId.namespace != Namespaces.Peer.SecretChat && chitgramVoiceInputIsAvailable() {
             items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(308), icon: { theme in

@@ -53,13 +53,16 @@ public final class ChitgramPreferences {
         case reminderSound = "reminder_sound"
         // Security
         case apkShield = "apk_shield"
+        // Notifications (Android ChatSounds): silence private chats with non-contacts, vibration in the open chat
+        case silenceNonContacts = "silence_non_contacts"
+        case chatVibrate = "chat_vibrate"
 
         /// Android's default for the key.
         public var defaultValue: Any {
             switch self {
             case .hideStoryButtonInMenu, .roundCameraFront, .dictationMicEnabled:
                 return true
-            case .deletedCheckType, .reminderSound:
+            case .deletedCheckType, .reminderSound, .chatVibrate:
                 return 0
             case .reminderDelayMin:
                 return 5

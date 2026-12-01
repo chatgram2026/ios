@@ -15,6 +15,7 @@ public final class ChitgramAccountServices {
     private let autoAnswer: ChitgramAutoAnswer
     private let keywordWatch: ChitgramKeywordWatch
     private var foregroundObserver: NSObjectProtocol?
+    private var contactsDisposable: Disposable?
 
     public init(context: AccountContext) {
         self.autoAnswer = ChitgramAutoAnswer(context: context)
@@ -45,6 +46,16 @@ public final class ChitgramAccountServices {
             // Chitgram's settings shared with the account's other devices (Android ChitgramCloud).
             ChitgramCloud.onResume(context: context)
         })
+        // "Silence non-contacts" (Android ChatSounds): the account's contact ids, kept current in the app group, so
+        // the notification extension can tell a contact from a stranger (chitgramShouldSilenceNonContact).
+        let contactsKey = chitgramContactsDefaultsKey(accountRecordId: context.account.id.int64)
+        self.contactsDisposable = (context.engine.data.subscribe(TelegramEngine.EngineData.Item.Contacts.List(includePresences: false))
+        |> map { list -> [Int64] in
+            return list.peers.map { $0.id.toInt64() }
+        }
+        |> distinctUntilChanged).startStandalone(next: { ids in
+            ChitgramPreferences.shared.userDefaults.set(ids, forKey: contactsKey)
+        })
         // Android does these on every resume (each throttled on its own; the auto messenger to once in 10 minutes).
         self.foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: { [weak context] _ in
             guard let context else {
@@ -58,6 +69,7 @@ public final class ChitgramAccountServices {
     }
 
     deinit {
+        self.contactsDisposable?.dispose()
         if let foregroundObserver = self.foregroundObserver {
             NotificationCenter.default.removeObserver(foregroundObserver)
         }
