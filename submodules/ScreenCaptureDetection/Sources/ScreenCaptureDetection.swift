@@ -88,6 +88,11 @@ private final class ScreenshotNotificationObserver {
 }
 
 public func screenCaptureEvents() -> Signal<ScreenCaptureEvent, NoError> {
+    // Chitgram: screenshots are allowed and nobody is told about them (no "took a screenshot" notice in secret chats or
+    // for disappearing media), as on Android. The detector below stays for reference.
+    if "".isEmpty {
+        return .never()
+    }
     return Signal { subscriber in
         let observer = ScreenshotNotificationObserver({
             subscriber.putNext(.still)

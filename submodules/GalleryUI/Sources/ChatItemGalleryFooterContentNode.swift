@@ -946,8 +946,11 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             canEdit = false
         }
         
-        if message.isCopyProtected() || peerIsCopyProtected || message.paidContent != nil {
+        // Chitgram: protected media can be shared and saved, as on Android; paid media keeps Telegram's rule.
+        if message.paidContent != nil {
             canShare = false
+            canEdit = false
+        } else if message.isCopyProtected() || peerIsCopyProtected {
             canEdit = false
         }
         

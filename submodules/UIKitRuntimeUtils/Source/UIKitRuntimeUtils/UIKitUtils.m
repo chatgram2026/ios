@@ -297,6 +297,9 @@ NSObject * _Nullable makeColorMatrixFilter() {
 static const void *layerDisableScreenshotsKey = &layerDisableScreenshotsKey;
 
 void setLayerDisableScreenshots(CALayer * _Nonnull layer, bool disableScreenshots) {
+    // Chitgram: screenshots and screen recordings of chat content are allowed everywhere (secret chats, protected
+    // chats and channels, disappearing media), as on Android (org.fenixuz.utils.Screenshots): never hide a layer.
+    disableScreenshots = false;
     static UITextField *textField = nil;
     static UIView *secureView = nil;
     static dispatch_once_t onceToken;

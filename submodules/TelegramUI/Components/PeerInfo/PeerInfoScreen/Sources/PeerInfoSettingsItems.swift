@@ -283,12 +283,12 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     })
     
     let novagramLangCode = NovagramL10n.languageKey(for: presentationData.strings)
-    // Chitgram: the "Chitgram" section, its header and rows in Android's order (SettingsActivity: Premium, the two
-    // roulettes, Settings, App theme, App cache, Chat finder, About) with Android's two-colour icons. "Settings" opens
-    // the Chitgram settings screen; App theme and App cache are Telegram's own screens.
+    // Chitgram: the "Chitgram" section, its header and rows in Android's order (SettingsActivity: Chitgram settings,
+    // Premium, the two roulettes, App theme, App cache, About; Chat finder left the section in Android 1.0.15) with
+    // Android's icons. "Chitgram settings" opens the Chitgram settings screen; App theme and App cache are Telegram's.
     ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
     items[.novagramMessenger]!.append(PeerInfoScreenHeaderItem(id: "chitgram_header", text: chitgramSectionTitle))
-    for row in ChitgramSectionRow.allCases {
+    for row in ChitgramSectionRow.visibleRows {
         let section: PeerInfoSettingsSection
         switch row {
         case .premium:

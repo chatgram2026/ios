@@ -1565,7 +1565,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if resourceAvailable, !message.containsSecretMedia && !isCopyProtected {
+        // Chitgram: also in protected chats and for disappearing media, as on Android (Screenshots / ProtectedMedia).
+        if resourceAvailable, message.paidContent == nil {
             var mediaReference: AnyMediaReference?
             var isVideo = false
             for media in message.effectiveMedia {

@@ -1,0 +1,13 @@
+{
+  "images" : [
+    {
+      "filename" : "chitgram_settings_gold.png",
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

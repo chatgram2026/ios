@@ -40,7 +40,13 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   counters, the region auto-proxy, the per-account notification switch, and the Sozlamalar screen in Android's
   section order, and (2026-11-25) clock seconds, avatar-opens-profile, the tab style, the dictation mic, kept media of
   deleted messages with "Clear saved history", and the voice changer (messages and calls; `ChitgramVoice`, a tgcalls
-  patch hook). OCR: Telegram's own photo text recognition (copy, share, translate) covers it. Still to do: the
+  patch hook), and (2026-12-01, Android 1.0.15/1.0.16) the Settings section as Android now has it ("Chitgram
+  settings" (877) with the gold Chitgram icon `Chitgram/SettingsGold`, Premium with the blue mark, no Chat finder:
+  `ChitgramSectionRow.visibleRows`), screenshots and recordings of content allowed everywhere
+  (`setLayerDisableScreenshots` never hides, `screenCaptureEvents()` never fires, so nobody gets a screenshot
+  notice) and saving of protected and disappearing photos and videos (message menu, viewer). OCR: Telegram's own
+  photo text recognition (copy, share, translate) covers it. Still to do: Android's Notifications section
+  (vibration in chats, silence non-contacts; iOS already plays Telegram for iPhone's own chat sounds), the
   roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a

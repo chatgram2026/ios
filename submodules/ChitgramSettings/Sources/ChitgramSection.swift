@@ -1,12 +1,18 @@
 import Foundation
 import UIKit
 import Display
+import AppBundle
 import TelegramPresentationData
 import ChitgramCore
 
 /// The rows of the "Chitgram" section in the Settings tab, in the order Android shows them
 /// (`SettingsActivity.fillItems`, right under the accounts block: Settings first, About last).
 public enum ChitgramSectionRow: Int, CaseIterable {
+    /// The rows shown: Android 1.0.15 took Chat finder out of the section (its screen stays reachable elsewhere).
+    public static var visibleRows: [ChitgramSectionRow] {
+        return ChitgramSectionRow.allCases.filter { $0 != .chatFinder }
+    }
+
     case settings
     case premium
     case voiceRoulette
@@ -26,7 +32,7 @@ public enum ChitgramSectionRow: Int, CaseIterable {
         case .chatRoulette:
             return 787
         case .settings:
-            return 236
+            return 877
         case .appTheme:
             return 120
         case .appCache:
@@ -56,16 +62,32 @@ private func chitgramIcon(_ name: String, top: UInt32, bottom: UInt32) -> UIImag
     return renderSettingsIcon(name: "Item List/Icons/\(name)", backgroundColors: [UIColor(rgb: bottom), UIColor(rgb: top)])
 }
 
+/// A picture filling the whole icon tile (30 pt, Telegram's corner radius 8): Android 1.0.16 shows the gold Chitgram
+/// icon on "Chitgram settings" and the blue Chitgram mark on Chitgram Premium.
+private func chitgramPictureIcon(_ name: String) -> UIImage? {
+    guard let picture = UIImage(bundleImageName: name) else {
+        return nil
+    }
+    return generateImage(CGSize(width: 30.0, height: 30.0), rotatedContext: { size, context in
+        let bounds = CGRect(origin: CGPoint(), size: size)
+        context.clear(bounds)
+        UIGraphicsPushContext(context)
+        UIBezierPath(roundedRect: bounds, cornerRadius: 8.0).addClip()
+        picture.draw(in: bounds)
+        UIGraphicsPopContext()
+    })
+}
+
 private let chitgramSectionIcons: [UIImage?] = ChitgramSectionRow.allCases.map { row in
     switch row {
     case .premium:
-        return chitgramIcon("Premium", top: 0xFFB300, bottom: 0xF57C00)
+        return chitgramPictureIcon("Chitgram/BadgeTile") ?? chitgramIcon("Premium", top: 0xFFB300, bottom: 0xF57C00)
     case .voiceRoulette:
         return chitgramIcon("Microphone", top: 0x1FC2A7, bottom: 0x2F80FF)
     case .chatRoulette:
         return chitgramIcon("Video", top: 0xFF5A7A, bottom: 0xE0484D)
     case .settings:
-        return chitgramIcon("Settings", top: 0x7E57C2, bottom: 0x5E35B1)
+        return chitgramPictureIcon("Chitgram/SettingsGold") ?? chitgramIcon("Settings", top: 0x7E57C2, bottom: 0x5E35B1)
     case .appTheme:
         return chitgramIcon("Appearance", top: 0x1BA4ED, bottom: 0x1488E1)
     case .appCache:
