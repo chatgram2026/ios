@@ -61,6 +61,8 @@ swift_library(
     deps = [
         # Chitgram: the voice changer in calls.
         "//submodules/ChitgramVoice",
+        "//submodules/ChitgramVoiceUI",
+        "//submodules/ChitgramCore",
         "//submodules/SSignalKit/SSignalKit",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/Postbox:Postbox",

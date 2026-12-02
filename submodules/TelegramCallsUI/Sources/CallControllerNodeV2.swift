@@ -18,6 +18,9 @@ import TelegramVoip
 import MetalEngine
 import DeviceAccess
 import LibYuvBinding
+import ChitgramCore
+import ChitgramVoice
+import ChitgramVoiceUI
 
 final class CallControllerNodeV2: ViewControllerTracingNode, CallControllerNodeProtocol {
     private struct PanGestureState {
@@ -195,6 +198,21 @@ final class CallControllerNodeV2: ViewControllerTracingNode, CallControllerNodeP
             self.restoreUIForPictureInPicture?(completion)
         }
         self.novagramRecording = NovagramCallRecordingGlue(call: call, callScreen: self.callScreen, presentationData: presentationData) // Novagram
+        // Chitgram: the voice changer on the call screen, as on Android (VoIPFragment): the effects in a sheet from the
+        // bottom; the call's audio follows the choice at once (ChitgramCallVoiceChanger), the button is lit while one is on.
+        ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
+        self.callScreen.chitgramVoiceChanger.accessibilityTitle = ChitgramStrings.get(810)
+        self.callScreen.chitgramVoiceChanger.setIsOn(ChitgramVoiceChanger.calls.isOn)
+        self.callScreen.chitgramVoiceChanger.pressed = { [weak self] in
+            guard let self else {
+                return
+            }
+            chitgramPresentVoiceChangerSheet(presentationData: self.presentationData, forCall: true, present: { [weak self] controller in
+                self?.present?(controller)
+            }, closed: { [weak self] in
+                self?.callScreen.chitgramVoiceChanger.setIsOn(ChitgramVoiceChanger.calls.isOn)
+            })
+        }
         self.callScreen.conferenceAddParticipant = { [weak self] in
             guard let self else {
                 return

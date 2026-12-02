@@ -209,6 +209,7 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
     private var weakSignalView: WeakSignalView?
     private let novagramTurnOffVideo = NovagramCallTurnOffVideo() // Novagram
     public let novagramRecord = NovagramCallRecordControl() // Novagram
+    public let chitgramVoiceChanger = ChitgramCallVoiceChangerControl() // Chitgram: the voice changer button (Android VoIPFragment)
     public var novagramVideoLayout: (isPipTop: Bool, isPipLeft: Bool, isSwapped: Bool) { let corner = self.videoContainerViews.first(where: { $0.key == .foreground })?.novagramMinimizedCorner ?? (isTop: false, isLeft: false); return (corner.isTop, corner.isLeft, self.swapLocalAndRemoteVideo) } // Novagram
     
     private var emojiView: KeyEmojiView?
@@ -961,7 +962,9 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
         }
         transition.setFrame(view: self.backButtonView, frame: backButtonFrame)
         genericAlphaTransition.setAlpha(view: self.backButtonView, alpha: (currentAreControlsHidden || self.isAnimatedOutToGroupCall) ? 0.0 : 1.0)
-        
+        // Chitgram: the voice changer button under the back button; it hides with the screen's controls.
+        self.chitgramVoiceChanger.update(host: self, backButtonFrame: backButtonFrame, isHidden: currentAreControlsHidden || self.isAnimatedOutToGroupCall || self.isEmojiKeyExpanded, transition: transition)
+
         var isConferencePossible = false
         if case .active = params.state.lifecycleState, params.state.isConferencePossible {
             isConferencePossible = true
@@ -1551,6 +1554,6 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             }
         }
         self.novagramTurnOffVideo.update(host: self, weakSignalView: self.weakSignalView, isOwnVideoOn: params.state.localVideo != nil, isHidden: self.isAnimatedOutToGroupCall, strings: params.state.strings, transition: transition, turnOffVideo: { [weak self] in self?.videoAction?() }) // Novagram
-        self.novagramRecord.update(host: self, insets: params.insets, centerX: contentCenterX, backButton: self.backButtonView, avoiding: [self.emojiView?.layer, self.emojiTooltipView?.layer, self.conferenceButtonView?.layer, self.titleView.layer, self.statusView.layer, self.weakSignalView?.layer, self.novagramTurnOffVideo.buttonLayer, self.avatarTransformLayer], controlsHidden: currentAreControlsHidden, isEmojiKeyExpanded: self.isEmojiKeyExpanded, isAnimatedOutToGroupCall: self.isAnimatedOutToGroupCall, strings: params.state.strings, transition: transition) // Novagram
+        self.novagramRecord.update(host: self, insets: params.insets, centerX: contentCenterX, backButton: self.backButtonView, avoiding: [self.emojiView?.layer, self.emojiTooltipView?.layer, self.conferenceButtonView?.layer, self.titleView.layer, self.statusView.layer, self.weakSignalView?.layer, self.novagramTurnOffVideo.buttonLayer, self.chitgramVoiceChanger.buttonLayer, self.avatarTransformLayer], controlsHidden: currentAreControlsHidden, isEmojiKeyExpanded: self.isEmojiKeyExpanded, isAnimatedOutToGroupCall: self.isAnimatedOutToGroupCall, strings: params.state.strings, transition: transition) // Novagram
     }
 }

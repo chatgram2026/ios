@@ -28,7 +28,7 @@ swift_library(
         # Chitgram: the voice changer button while a voice message is recorded.
         "//submodules/ChitgramVoice",
         "//submodules/ChitgramVoiceUI",
-"//submodules/Display",
+        "//submodules/Display",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/SSignalKit/SwiftSignalKit",

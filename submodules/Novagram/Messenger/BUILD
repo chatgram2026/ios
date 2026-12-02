@@ -18,7 +18,7 @@ swift_library(
         "//submodules/ChitgramCore",
         "//submodules/ChitgramVoice",
         "//submodules/ChitgramVoiceUI",
-"//submodules/ChitgramSettings",
+        "//submodules/ChitgramSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",

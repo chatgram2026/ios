@@ -59,8 +59,10 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   same sheet), and the recorder follows a pick at once (`chitgramVoiceRevision` in ManagedAudioRecorder); the
   Chitgram settings screen is titled 877 and its Support section has Android's Rate and Feedback rows (actions
   253, 254); the tour's overlay got transparent layer contents (without them it took no taps on iOS 26/27, the
-  first open of Chitgram settings stayed dark). Not on iOS yet: the voice changer button on the call screens
-  (calls take the choice from Chitgram settings). Still to do:
+  first open of Chitgram settings stayed dark); and the voice changer button on the 1:1 call screen, under the
+  back button (`ChitgramCallVoiceChangerControl` in Novagram/Calls, owned by `PrivateCallScreen`, wired in
+  `CallControllerNodeV2`; lit while an effect is on). Not on iOS yet: Android's voice changer item in the group
+  call menu (group calls take the choice from Chitgram settings). Still to do:
   Android's preview of earlier versions under an edited message's text (iOS has the edit history screen), the
   roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).
