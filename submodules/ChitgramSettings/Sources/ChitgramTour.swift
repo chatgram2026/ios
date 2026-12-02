@@ -90,7 +90,7 @@ final class ChitgramTourOverlay: UIView {
         }
         self.scrim.path = path.cgPath
 
-        let top = self.safeAreaInsets.top + 8.0
+        let top = max(self.safeAreaInsets.top, self.window?.safeAreaInsets.top ?? 0.0, 20.0) + 8.0
         let progressWidth = ceil(self.progressLabel.sizeThatFits(CGSize(width: 200.0, height: 26.0)).width) + 26.0
         self.progressLabel.frame = CGRect(x: floor((bounds.width - progressWidth) / 2.0), y: top, width: progressWidth, height: 26.0)
         let skipWidth = ceil(self.skipButton.sizeThatFits(CGSize(width: 200.0, height: 32.0)).width) + 28.0
@@ -104,7 +104,7 @@ final class ChitgramTourOverlay: UIView {
         self.titleLabel.frame = CGRect(x: 16.0, y: 14.0, width: textWidth, height: titleHeight)
         self.bodyLabel.frame = CGRect(x: 16.0, y: 14.0 + titleHeight + 6.0, width: textWidth, height: bodyHeight)
         var y = self.hole.maxY + 12.0
-        if y + height > bounds.height - self.safeAreaInsets.bottom - 12.0 {
+        if y + height > bounds.height - max(self.safeAreaInsets.bottom, self.window?.safeAreaInsets.bottom ?? 0.0) - 12.0 {
             y = max(top + 40.0, self.hole.minY - 12.0 - height)
         }
         self.bubble.frame = CGRect(x: floor((bounds.width - width) / 2.0), y: y, width: width, height: height)
@@ -149,11 +149,14 @@ public final class ChitgramTour {
     }
 
     public func start() {
-        guard !self.steps.isEmpty, let window = self.controller?.view.window else {
+        // In the screen's own view, not the window: the app's window delivers touches only to its presentation
+        // contexts and its root controller's view (Display WindowContent.hitTest), so an overlay added to the window
+        // took neither a tap nor Skip, and the first open of Chitgram settings stayed dimmed until the app was closed.
+        guard !self.steps.isEmpty, let host = self.controller?.view, host.window != nil else {
             self.finish()
             return
         }
-        let overlay = ChitgramTourOverlay(frame: window.bounds)
+        let overlay = ChitgramTourOverlay(frame: host.bounds)
         overlay.onTap = { [weak self] in
             self?.next()
         }
@@ -161,7 +164,7 @@ public final class ChitgramTour {
             self?.finish()
         }
         overlay.alpha = 0.0
-        window.addSubview(overlay)
+        host.addSubview(overlay)
         self.overlay = overlay
         UIView.animate(withDuration: 0.22, animations: {
             overlay.alpha = 1.0

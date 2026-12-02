@@ -58,8 +58,10 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   from the bottom (`submodules/ChitgramVoiceUI`, `chitgramPresentVoiceChangerSheet`; the settings rows open the
   same sheet), and the recorder follows a pick at once (`chitgramVoiceRevision` in ManagedAudioRecorder); the
   Chitgram settings screen is titled 877 and its Support section has Android's Rate and Feedback rows (actions
-  253, 254); the tour's overlay got transparent layer contents (without them it took no taps on iOS 26/27, the
-  first open of Chitgram settings stayed dark); and the voice changer button on the 1:1 call screen, under the
+  253, 254); the tour's overlay now sits in the settings screen's own view with transparent layer contents: added
+  to the UIWindow it got no touches at all (the window hit-tests only its presentation contexts and the root
+  controller's view, `WindowContent.hitTest`), so the first open of Chitgram settings stayed dimmed and even Skip
+  did nothing (the owner's report). Never add a view straight to the window; and the voice changer button on the 1:1 call screen, under the
   back button (`ChitgramCallVoiceChangerControl` in Novagram/Calls, owned by `PrivateCallScreen`, wired in
   `CallControllerNodeV2`; lit while an effect is on). Not on iOS yet: Android's voice changer item in the group
   call menu (group calls take the choice from Chitgram settings). Deleted and edited messages read as on Android, not
