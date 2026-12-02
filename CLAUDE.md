@@ -70,7 +70,7 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   ChatMessageDateAndStatusNode paints up to it); an edited message shows its newest three earlier versions above
   the text as struck-through quotes with the count under it (`chitgramEditPreview`, ChatMessageTextBubbleContentNode;
   the history itself stays Novagram's `EditedMessageHistoryAttribute` and its screen). Still to do: the
-  roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
+  roulettes (not built on iOS; the owner had their rows hidden on 2026-12-02, `ChitgramSectionRow.visibleRows`). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`

@@ -8,9 +8,10 @@ import ChitgramCore
 /// The rows of the "Chitgram" section in the Settings tab, in the order Android shows them
 /// (`SettingsActivity.fillItems`, right under the accounts block: Settings first, About last).
 public enum ChitgramSectionRow: Int, CaseIterable {
-    /// The rows shown: Android 1.0.15 took Chat finder out of the section (its screen stays reachable elsewhere).
+    /// The rows shown: Android 1.0.15 took Chat finder out of the section, and the owner took the two roulettes off
+    /// iOS for now (2026-12-02): they are not built here yet, their rows only said "Coming soon".
     public static var visibleRows: [ChitgramSectionRow] {
-        return ChitgramSectionRow.allCases.filter { $0 != .chatFinder }
+        return ChitgramSectionRow.allCases.filter { $0 != .chatFinder && $0 != .voiceRoulette && $0 != .chatRoulette }
     }
 
     case settings
