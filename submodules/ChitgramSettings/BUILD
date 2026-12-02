@@ -22,6 +22,8 @@ swift_library(
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/TelegramStringFormatting:TelegramStringFormatting",
         "//submodules/TelegramCore:TelegramCore",
+        # The Tab bar screen switches the Calls tab with its own Telegram setting.
+        "//submodules/TelegramUIPreferences:TelegramUIPreferences",
         "//submodules/LocalizedPeerData:LocalizedPeerData",
         "//submodules/ItemListUI:ItemListUI",
         "//submodules/PresentationDataUtils:PresentationDataUtils",

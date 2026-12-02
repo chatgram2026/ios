@@ -3,13 +3,18 @@ import Foundation
 /// The bottom tab bar's order, visibility and start tab (Android `utils/ChatgramTabs`, keys `tabs_order`,
 /// `tabs_hidden`, `tabs_customized`, `tabs_start`). Android's ids are kept; iOS has no separate Profile tab, so
 /// Settings stands for both.
+///
+/// Only Contacts is hidden from here. Chats and Settings are always on the bar (Settings is the one way to this
+/// screen on iOS; Android also has its drawer and a Profile tab, and the list it shares may well hide Settings).
+/// Calls follows Telegram's own "Show Calls Tab" switch, as on Android (`UserConfig.showCallsTab`), so that switch
+/// and the Tab bar screen always agree.
 public enum ChitgramTabs {
     public static let chats = 0
     public static let contacts = 1
     public static let settings = 2
     public static let calls = 3
 
-    /// Android: at least two tabs stay on.
+    /// Android: at least two tabs stay on. Here Chats and Settings always are.
     public static let minVisible = 2
 
     /// Posted when the bar should be rebuilt; the tab bar listens to this only, not to every preference.
@@ -79,29 +84,53 @@ public enum ChitgramTabs {
         return Set(self.parse(self.defaults.string(forKey: "tabs_hidden")))
     }
 
-    /// Chats is always shown.
-    public static func isVisible(_ tab: Int) -> Bool {
-        return tab == self.chats || !self.hidden().contains(tab)
+    /// Chats and Settings cannot be hidden.
+    public static func isLocked(_ tab: Int) -> Bool {
+        return tab == self.chats || tab == self.settings
     }
 
-    /// False when the change would leave fewer than two tabs or hide Chats.
+    /// Whether the list here lets the tab on the bar. Chats and Settings always; Calls too, since Telegram's own
+    /// switch decides it (the bar is built without the Calls tab when that switch is off).
+    public static func isVisible(_ tab: Int) -> Bool {
+        if self.isLocked(tab) || tab == self.calls {
+            return true
+        }
+        return !self.hidden().contains(tab)
+    }
+
+    /// False when the tab cannot be hidden (Chats, Settings). Calls is switched with Telegram's own setting, by the
+    /// Tab bar screen; here it changes nothing.
     @discardableResult
     public static func setVisible(_ tab: Int, _ visible: Bool) -> Bool {
-        if tab == self.chats && !visible {
-            return false
+        if self.isLocked(tab) {
+            return visible
         }
+        if tab == self.calls {
+            return true
+        }
+        // The other ids in the list (Android's Settings and Profile, from the shared copy) are kept as they are.
         var hidden = self.hidden()
         if visible {
             hidden.remove(tab)
         } else {
             hidden.insert(tab)
         }
-        if self.defaultOrder.filter({ !hidden.contains($0) }).count < self.minVisible {
-            return false
-        }
         self.defaults.set(hidden.sorted().map { "\($0)" }.joined(separator: ","), forKey: "tabs_hidden")
         self.defaults.set(true, forKey: "tabs_customized")
         self.notifyChanged(["tabs_hidden", "tabs_customized"])
+        return true
+    }
+
+    /// Earlier builds hid Calls with `tabs_hidden`. True once, when that mark was there: it is taken out, and the
+    /// caller turns Telegram's "Show Calls Tab" off instead, so the tab stays hidden for those who hid it.
+    public static func takeLegacyHiddenCalls() -> Bool {
+        var hidden = self.hidden()
+        if hidden.remove(self.calls) == nil {
+            return false
+        }
+        self.defaults.set(hidden.sorted().map { "\($0)" }.joined(separator: ","), forKey: "tabs_hidden")
+        // Stamped, so that the shared copy in Saved Messages does not bring the old mark back.
+        ChitgramPreferences.shared.noteChanged(rawKey: "tabs_hidden")
         return true
     }
 

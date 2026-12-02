@@ -71,7 +71,13 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   the text as struck-through quotes with the count under it, dim and at 82% size (`chitgramEditPreview`, `chitgramStyleEditFooter`, ChatMessageTextBubbleContentNode;
   the history itself stays Novagram's `EditedMessageHistoryAttribute` and its screen). Still to do: the
   roulettes (not built on iOS; the owner had their rows hidden on 2026-12-02, `ChitgramSectionRow.visibleRows`). Not on iOS: APK shield (owner), Android's
-  extra tab button (Novagram's search button beside the tabs stands for it).
+  extra tab button (Novagram's search button beside the tabs stands for it). The Tab bar screen (2026-12-02, `chitgramTabBarController`): on top a live
+  preview of the bar as on Android (`ChitgramTabBarPreviewItem`: the icons of the bar itself, the names and the
+  selected style as chosen, the start tab drawn selected, the search button), where a tab is held and dragged to
+  reorder (the order row with its move-to-front sheet stays as a fallback). Chats and Settings cannot be hidden
+  (`ChitgramTabs.isLocked`: Settings is the only way back to that screen, and the list shared with Android may
+  hide Settings there). The Calls switch is the Telegram setting `CallListSettings.showTab` itself, as on Android,
+  so `tabs_hidden` no longer holds Calls (`takeLegacyHiddenCalls` carries an old mark over at launch).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`
   (ChitgramCore); a new shared Novagram setting needs a pair there. Badges (the blue "Ch" mark) read Firestore

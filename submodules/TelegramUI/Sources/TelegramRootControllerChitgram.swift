@@ -2,6 +2,9 @@ import Foundation
 import UIKit
 import Display
 import SwiftSignalKit
+import Postbox
+import TelegramCore
+import TelegramUIPreferences
 import ChitgramCore
 
 // Chitgram: the bottom bar as set in Settings ▸ Chitgram ▸ Sozlamalar ▸ Tab bar (Android `ChatgramTabs`).
@@ -74,6 +77,16 @@ extension TelegramRootController {
                 tabBarController.selectedIndex = index
             })
         })
+    }
+
+    /// Earlier builds hid the Calls tab with Chitgram's own list. Telegram's "Show Calls Tab" switch decides it now,
+    /// as on Android, so a mark left by those builds is carried over to that switch once.
+    func chitgramMoveLegacyHiddenCalls(accountManager: AccountManager<TelegramAccountManagerTypes>) {
+        if ChitgramTabs.takeLegacyHiddenCalls() {
+            let _ = updateCallListSettingsInteractively(accountManager: accountManager, {
+                $0.withUpdatedShowTab(false)
+            }).startStandalone()
+        }
     }
 
     /// Rebuilds the bar when the Tab bar settings change, with the inputs it was last built from.

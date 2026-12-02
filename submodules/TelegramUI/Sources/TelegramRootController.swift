@@ -260,6 +260,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         // Chitgram: the user's tab order and visibility, and the tab to open on (Settings ▸ Chitgram ▸ Tab bar).
         controllers = self.chitgramArrangeTabs(controllers, contacts: contactsController, calls: callListController, chats: chatListController, settings: accountSettingsController)
         self.chitgramObserveTabs(showCallsTab: showCallsTab, showNewsTab: showNewsTab)
+        self.chitgramMoveLegacyHiddenCalls(accountManager: self.context.sharedContext.accountManager)
         // The launch waits for the selected tab, and only Chats gets ready before it is on screen, so the app opens on
         // Chats and moves to the user's start tab once it is shown (another start tab kept the launch white).
         let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0

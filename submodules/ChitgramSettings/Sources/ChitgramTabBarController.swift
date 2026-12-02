@@ -2,7 +2,9 @@ import Foundation
 import UIKit
 import Display
 import SwiftSignalKit
+import TelegramCore
 import TelegramPresentationData
+import TelegramUIPreferences
 import ItemListUI
 import PresentationDataUtils
 import AccountContext
@@ -12,15 +14,17 @@ import ChitgramCore
 private final class ChitgramTabBarArguments {
     let toggle: (Int, Bool) -> Void
     let reorder: () -> Void
+    let reorderShown: ([Int]) -> Void
     let setStart: (Int) -> Void
     let setExtra: (Int) -> Void
     let setLabels: (Int) -> Void
     let setStyle: (Int) -> Void
     let reset: () -> Void
 
-    init(toggle: @escaping (Int, Bool) -> Void, reorder: @escaping () -> Void, setStart: @escaping (Int) -> Void, setExtra: @escaping (Int) -> Void, setLabels: @escaping (Int) -> Void, setStyle: @escaping (Int) -> Void, reset: @escaping () -> Void) {
+    init(toggle: @escaping (Int, Bool) -> Void, reorder: @escaping () -> Void, reorderShown: @escaping ([Int]) -> Void, setStart: @escaping (Int) -> Void, setExtra: @escaping (Int) -> Void, setLabels: @escaping (Int) -> Void, setStyle: @escaping (Int) -> Void, reset: @escaping () -> Void) {
         self.toggle = toggle
         self.reorder = reorder
+        self.reorderShown = reorderShown
         self.setStart = setStart
         self.setExtra = setExtra
         self.setLabels = setLabels
@@ -44,6 +48,8 @@ private func chitgramTabIcon(_ tab: Int) -> UIImage? {
 }
 
 private enum ChitgramTabBarEntry: ItemListNodeEntry {
+    case preview(tabs: [Int], titles: [Int: String], start: Int, labels: Int, style: Int)
+    case previewFooter(String)
     case tabsHeader(String)
     case tab(index: Int, tab: Int, title: String, visible: Bool, enabled: Bool)
     case order(title: String, value: String)
@@ -61,6 +67,8 @@ private enum ChitgramTabBarEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
+        case .preview, .previewFooter:
+            return 6
         case .tabsHeader, .tab, .order, .tabsFooter:
             return 0
         case .extraHeader, .extra, .extraFooter:
@@ -78,6 +86,10 @@ private enum ChitgramTabBarEntry: ItemListNodeEntry {
 
     var stableId: Int32 {
         switch self {
+        case .preview:
+            return -2
+        case .previewFooter:
+            return -1
         case .tabsHeader:
             return 0
         case let .tab(index, _, _, _, _):
@@ -116,10 +128,15 @@ private enum ChitgramTabBarEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! ChitgramTabBarArguments
         switch self {
+        case let .preview(tabs, titles, start, labels, style):
+            // The bar as it will look; a tab is dragged along it to change the order.
+            return ChitgramTabBarPreviewItem(theme: presentationData.theme, model: ChitgramTabBarPreviewModel(tabs: tabs, titles: titles, selectedTab: start, labelsMode: labels, selectedStyle: style), sectionId: self.section, reorder: { order in
+                arguments.reorderShown(order)
+            })
         case let .tabsHeader(text), let .startHeader(text), let .extraHeader(text), let .labelsHeader(text), let .styleHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
         case let .tab(_, tab, title, visible, enabled):
-            // Refusals (Chats, or fewer than two tabs) leave the switch where it was.
+            // The switch follows what was saved, so a refusal leaves it where it was.
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: chitgramTabIcon(tab), title: title, value: visible, enableInteractiveChanges: false, enabled: enabled, sectionId: self.section, style: .blocks, updated: { value in
                 arguments.toggle(tab, value)
             })
@@ -139,9 +156,7 @@ private enum ChitgramTabBarEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .left, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: {
                 arguments.setStyle(value)
             })
-        case let .extraFooter(text):
-            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-        case let .tabsFooter(text):
+        case let .extraFooter(text), let .tabsFooter(text), let .previewFooter(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         case let .start(_, tab, title, selected):
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .left, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: {
@@ -168,17 +183,25 @@ private func chitgramTabTitle(_ tab: Int, strings: PresentationStrings) -> Strin
     }
 }
 
-/// Settings ▸ Chitgram ▸ Sozlamalar ▸ Tab bar (Android `TabBarSettings`): which tabs show, their order and the tab
-/// the app opens on. The bar follows each change at once.
+/// Settings ▸ Chitgram ▸ Sozlamalar ▸ Tab bar (Android `TabBarSettings`): the bar as it will look on top, then which
+/// tabs show, their order and the tab the app opens on. The bar follows each change at once.
+///
+/// Chats and Settings cannot be hidden (Settings is the only way back to this screen). The Calls switch is Telegram's
+/// own "Show Calls Tab", as on Android, so the two always agree.
 public func chitgramTabBarController(context: AccountContext) -> ViewController {
     var presentImpl: ((ViewController) -> Void)?
     let toast: (String) -> Void = { text in
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         presentImpl?(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }))
     }
+    let accountManager = context.sharedContext.accountManager
 
     let arguments = ChitgramTabBarArguments(toggle: { tab, value in
-        if tab == ChitgramTabs.chats {
+        if tab == ChitgramTabs.calls {
+            let _ = updateCallListSettingsInteractively(accountManager: accountManager, {
+                $0.withUpdatedShowTab(value)
+            }).startStandalone()
+        } else if ChitgramTabs.isLocked(tab) {
             toast(ChitgramStrings.get(424))
         } else if !ChitgramTabs.setVisible(tab, value) {
             toast(ChitgramStrings.get(425))
@@ -206,6 +229,17 @@ public func chitgramTabBarController(context: AccountContext) -> ViewController 
             ])
         ])
         presentImpl?(actionSheet)
+    }, reorderShown: { shown in
+        // The tabs on the bar take, in their new order, the places they held among all the tabs.
+        var order = ChitgramTabs.order()
+        let places = order.indices.filter { shown.contains(order[$0]) }
+        if places.count != shown.count {
+            return
+        }
+        for (index, place) in places.enumerated() {
+            order[place] = shown[index]
+        }
+        ChitgramTabs.setOrder(order)
     }, setStart: { tab in
         ChitgramTabs.setStartTab(tab)
     }, setExtra: { value in
@@ -216,39 +250,67 @@ public func chitgramTabBarController(context: AccountContext) -> ViewController 
         ChitgramTabs.setSelectedStyle(value)
     }, reset: {
         ChitgramTabs.reset()
+        // The Calls tab as well, back to how the app comes.
+        let _ = updateCallListSettingsInteractively(accountManager: accountManager, { _ in
+            return CallListSettings.defaultSettings
+        }).startStandalone()
     })
 
-    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, ChitgramPreferences.shared.changes)
-    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    // Telegram's own "Show Calls Tab" switch: the Calls tab is on the bar only while it is on.
+    let showCallsTab = accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.callListSettings])
+    |> map { sharedData -> Bool in
+        let settings = sharedData.entries[ApplicationSpecificSharedDataKeys.callListSettings]?.get(CallListSettings.self) ?? CallListSettings.defaultSettings
+        return settings.showTab
+    }
+    |> distinctUntilChanged
+
+    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, ChitgramPreferences.shared.changes, showCallsTab)
+    |> map { presentationData, _, showCallsTab -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = presentationData.strings
         let order = ChitgramTabs.order()
+        // The tabs that are on the bar, left to right.
+        let shown = order.filter { tab in
+            return tab == ChitgramTabs.calls ? showCallsTab : ChitgramTabs.isVisible(tab)
+        }
+        var start = ChitgramTabs.startTab()
+        if !shown.contains(start) {
+            start = ChitgramTabs.chats
+        }
+        let labels = ChitgramTabs.labelsMode()
+        let style = ChitgramTabs.selectedStyle()
+
         var entries: [ChitgramTabBarEntry] = []
+
+        var titles: [Int: String] = [:]
+        for tab in shown {
+            titles[tab] = chitgramTabTitle(tab, strings: strings)
+        }
+        entries.append(.preview(tabs: shown, titles: titles, start: start, labels: labels, style: style))
+        entries.append(.previewFooter(ChitgramStrings.get(409)))
+
         entries.append(.tabsHeader(ChitgramStrings.get(408)))
         for (index, tab) in order.enumerated() {
-            entries.append(.tab(index: index, tab: tab, title: chitgramTabTitle(tab, strings: strings), visible: ChitgramTabs.isVisible(tab), enabled: tab != ChitgramTabs.chats))
+            entries.append(.tab(index: index, tab: tab, title: chitgramTabTitle(tab, strings: strings), visible: shown.contains(tab), enabled: !ChitgramTabs.isLocked(tab)))
         }
-        let visibleOrder = order.filter { ChitgramTabs.isVisible($0) }.map { chitgramTabTitle($0, strings: strings) }.joined(separator: " · ")
-        entries.append(.order(title: ChitgramStrings.get(406), value: visibleOrder))
+        let shownTitles = shown.map { chitgramTabTitle($0, strings: strings) }.joined(separator: " · ")
+        entries.append(.order(title: ChitgramStrings.get(406), value: shownTitles))
         entries.append(.tabsFooter(ChitgramStrings.get(407)))
 
         // Chitgram (Novagram base): no extra-button rows; Novagram keeps a search button beside the tabs, which is
         // Android's "Search" extra button.
 
-        let labels = ChitgramTabs.labelsMode()
         entries.append(.labelsHeader(ChitgramStrings.get(415)))
         entries.append(.labels(value: ChitgramTabs.labelsAll, title: ChitgramStrings.get(416), selected: labels == ChitgramTabs.labelsAll))
         entries.append(.labels(value: ChitgramTabs.labelsSelected, title: ChitgramStrings.get(417), selected: labels == ChitgramTabs.labelsSelected))
         entries.append(.labels(value: ChitgramTabs.labelsNone, title: ChitgramStrings.get(418), selected: labels == ChitgramTabs.labelsNone))
 
         // The selected tab: on a background or in colour only (Android TabBarSettings).
-        let style = ChitgramTabs.selectedStyle()
         entries.append(.styleHeader(ChitgramStrings.get(419)))
         entries.append(.style(value: ChitgramTabs.styleBackground, title: ChitgramStrings.get(420), selected: style == ChitgramTabs.styleBackground))
         entries.append(.style(value: ChitgramTabs.styleColor, title: ChitgramStrings.get(421), selected: style == ChitgramTabs.styleColor))
 
         entries.append(.startHeader(ChitgramStrings.get(422)))
-        let start = ChitgramTabs.startTab()
-        for (index, tab) in order.filter({ ChitgramTabs.isVisible($0) }).enumerated() {
+        for (index, tab) in shown.enumerated() {
             entries.append(.start(index: index, tab: tab, title: chitgramTabTitle(tab, strings: strings), selected: tab == start))
         }
         entries.append(.reset(ChitgramStrings.get(423)))
