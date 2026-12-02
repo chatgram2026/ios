@@ -354,6 +354,8 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 
                 var rawText: String
                 let attributedText: NSAttributedString
+                // Chitgram: the text with its entities applied, before the edited-message count line is restyled.
+                let chitgramUnstyledText: NSAttributedString
                 var messageEntities: [MessageTextEntity]?
                 
                 var mediaDuration: Double? = nil
@@ -444,9 +446,13 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 // Chitgram: an edited message shows what it used to say, right in the bubble, as on Android (EditPreview):
                 // the newest earlier versions above the text as struck-through quotes, and under it how many are kept.
                 // Only for the message's own text (not a translation, a summary, an invoice, a story or a text being sent).
+                let chitgramEditFooter: String?
                 if invoice == nil, story == nil, item.attributes.updatingMedia == nil, !isTranslating, !isSummaryApplied, rawText == item.message.text, let chitgramHistory = (item.message.attributes.first(where: { $0 is EditedMessageHistoryAttribute }) as? EditedMessageHistoryAttribute)?.history, let chitgramPreview = chitgramEditPreview(history: chitgramHistory, text: rawText, entities: messageEntities, languageCode: item.presentationData.strings.primaryComponent.languageCode) {
                     rawText = chitgramPreview.text
                     messageEntities = chitgramPreview.entities
+                    chitgramEditFooter = chitgramPreview.footer
+                } else {
+                    chitgramEditFooter = nil
                 }
 
                 if incoming && item.associatedData.isSuspiciousPeer, let entities = messageEntities {
@@ -606,11 +612,17 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                         }
                     }
                     
-                    attributedText = stringWithAppliedEntities(rawText, entities: entities, strings: item.presentationData.strings, dateTimeFormat: item.presentationData.dateTimeFormat, baseColor: messageTheme.primaryTextColor, linkColor: messageTheme.linkTextColor, baseQuoteTintColor: mainColor, baseQuoteSecondaryTintColor: secondaryColor, baseQuoteTertiaryTintColor: tertiaryColor, codeBlockTitleColor: codeBlockTitleColor, codeBlockAccentColor: codeBlockAccentColor, codeBlockBackgroundColor: codeBlockBackgroundColor, codeBlockFillColor: codeBlockFillColor, baseFont: textFont, linkFont: textFont, boldFont: item.presentationData.messageBoldFont, italicFont: item.presentationData.messageItalicFont, boldItalicFont: item.presentationData.messageBoldItalicFont, fixedFont: item.presentationData.messageFixedFont, blockQuoteFont: item.presentationData.messageBlockQuoteFont, underlineLinks: underlineLinks, message: item.message, adjustQuoteFontSize: true, cachedMessageSyntaxHighlight: cachedMessageSyntaxHighlight)
+                    chitgramUnstyledText = stringWithAppliedEntities(rawText, entities: entities, strings: item.presentationData.strings, dateTimeFormat: item.presentationData.dateTimeFormat, baseColor: messageTheme.primaryTextColor, linkColor: messageTheme.linkTextColor, baseQuoteTintColor: mainColor, baseQuoteSecondaryTintColor: secondaryColor, baseQuoteTertiaryTintColor: tertiaryColor, codeBlockTitleColor: codeBlockTitleColor, codeBlockAccentColor: codeBlockAccentColor, codeBlockBackgroundColor: codeBlockBackgroundColor, codeBlockFillColor: codeBlockFillColor, baseFont: textFont, linkFont: textFont, boldFont: item.presentationData.messageBoldFont, italicFont: item.presentationData.messageItalicFont, boldItalicFont: item.presentationData.messageBoldItalicFont, fixedFont: item.presentationData.messageFixedFont, blockQuoteFont: item.presentationData.messageBlockQuoteFont, underlineLinks: underlineLinks, message: item.message, adjustQuoteFontSize: true, cachedMessageSyntaxHighlight: cachedMessageSyntaxHighlight)
                 } else if !rawText.isEmpty {
-                    attributedText = NSAttributedString(string: rawText, font: textFont, textColor: messageTheme.primaryTextColor)
+                    chitgramUnstyledText = NSAttributedString(string: rawText, font: textFont, textColor: messageTheme.primaryTextColor)
                 } else {
-                    attributedText = NSAttributedString(string: " ", font: textFont, textColor: messageTheme.primaryTextColor)
+                    chitgramUnstyledText = NSAttributedString(string: " ", font: textFont, textColor: messageTheme.primaryTextColor)
+                }
+                // Chitgram: the count line under an edited message is dim and smaller, as on Android (EditPreview).
+                if let chitgramEditFooter {
+                    attributedText = chitgramStyleEditFooter(chitgramUnstyledText, footer: chitgramEditFooter, baseFont: textFont, baseColor: messageTheme.primaryTextColor)
+                } else {
+                    attributedText = chitgramUnstyledText
                 }
                 
                 // The custom-emoji attribute is not re-applied here: `stringWithAppliedEntities`

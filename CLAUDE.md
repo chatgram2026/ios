@@ -68,7 +68,7 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   as Novagram had them (2026-12-02): a kept message's time row says the bin and "Deleted" (110; 111 in channels and
   supergroups) in red, then the message's own time (StringForMessageTimestampStatus ends the mark with U+2060 and
   ChatMessageDateAndStatusNode paints up to it); an edited message shows its newest three earlier versions above
-  the text as struck-through quotes with the count under it (`chitgramEditPreview`, ChatMessageTextBubbleContentNode;
+  the text as struck-through quotes with the count under it, dim and at 82% size (`chitgramEditPreview`, `chitgramStyleEditFooter`, ChatMessageTextBubbleContentNode;
   the history itself stays Novagram's `EditedMessageHistoryAttribute` and its screen). Still to do: the
   roulettes (not built on iOS; the owner had their rows hidden on 2026-12-02, `ChitgramSectionRow.visibleRows`). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).

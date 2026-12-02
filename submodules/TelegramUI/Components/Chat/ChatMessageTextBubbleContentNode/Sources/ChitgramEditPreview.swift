@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import TelegramCore
 import ChitgramCore
 
@@ -18,8 +19,9 @@ private let chitgramEditPreviewMaxVersions = 3
 private let chitgramEditPreviewMaxCharacters = 160
 
 /// `text` with the earlier versions from `history` (oldest first) above it and the count under it, or nil when there
-/// is nothing to show. `entities` are the text's own; their ranges move with it.
-func chitgramEditPreview(history: [EditedMessageHistoryEntry], text: String, entities: [MessageTextEntity]?, languageCode: String) -> (text: String, entities: [MessageTextEntity])? {
+/// is nothing to show. `entities` are the text's own; their ranges move with it. `footer` is the count line, the last
+/// line of `text`, for `chitgramStyleEditFooter`.
+func chitgramEditPreview(history: [EditedMessageHistoryEntry], text: String, entities: [MessageTextEntity]?, languageCode: String) -> (text: String, entities: [MessageTextEntity], footer: String)? {
     if text.isEmpty || history.isEmpty {
         return nil
     }
@@ -71,10 +73,24 @@ func chitgramEditPreview(history: [EditedMessageHistoryEntry], text: String, ent
         resultEntities.append(MessageTextEntity(range: (entity.range.lowerBound + offset) ..< (entity.range.upperBound + offset), type: entity.type))
     }
 
+    let footer = ChitgramStrings.format(versions.count == 1 ? 554 : 555, versions.count)
     result.append("\n")
-    let footerStart = result.length
-    result.append(ChitgramStrings.format(versions.count == 1 ? 554 : 555, versions.count))
-    resultEntities.append(MessageTextEntity(range: footerStart ..< result.length, type: .Italic))
+    result.append(footer)
 
-    return (result as String, resultEntities)
+    return (result as String, resultEntities, footer)
+}
+
+/// The count line under an edited message, dim and smaller, as on Android (EditPreview: 82% of the text size, the text
+/// colour at 150 of 255). The line is found as the end of the laid-out string rather than by the entities' offsets:
+/// applying entities can change the length of what stands before it (a formatted date renders to other text).
+func chitgramStyleEditFooter(_ string: NSAttributedString, footer: String, baseFont: UIFont, baseColor: UIColor) -> NSAttributedString {
+    let text = string.string as NSString
+    let range = text.range(of: footer, options: .backwards)
+    if footer.isEmpty || range.location == NSNotFound || range.location + range.length != text.length {
+        return string
+    }
+    let result = NSMutableAttributedString(attributedString: string)
+    result.addAttribute(.font, value: baseFont.withSize(floor(baseFont.pointSize * 0.82)), range: range)
+    result.addAttribute(.foregroundColor, value: baseColor.withAlphaComponent(0.59), range: range)
+    return result
 }
