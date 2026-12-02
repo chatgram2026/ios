@@ -367,3 +367,34 @@ private final class ChitgramAboutScreen: ViewController {
 public func chitgramAboutController(context: AccountContext) -> ViewController {
     return ChitgramAboutScreen(context: context)
 }
+
+/// Chitgram settings › Support (Android FenixSettings RATE_APP): the App Store page where a review is written.
+public func chitgramOpenRateApp(context: AccountContext) {
+    guard let url = ReviewPromptLinks.writeReviewURL() else {
+        return
+    }
+    context.sharedContext.applicationBindings.openUrl(url.absoluteString)
+}
+
+/// Chitgram settings › Support (Android SEND_FEEDBACK): the chat with the support admin inside the app; t.me in the
+/// browser when the account cannot be found.
+public func chitgramOpenFeedback(context: AccountContext, push: @escaping (ViewController) -> Void) {
+    let username = chitgramAboutSupportAdmin
+    let _ = (context.engine.peers.resolvePeerByName(name: username, referrer: nil)
+    |> mapToSignal { result -> Signal<EnginePeer?, NoError> in
+        switch result {
+        case let .result(peer):
+            return .single(peer)
+        case .progress:
+            return .complete()
+        }
+    }
+    |> take(1)
+    |> deliverOnMainQueue).startStandalone(next: { peer in
+        if let peer {
+            push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
+        } else {
+            context.sharedContext.applicationBindings.openUrl("https://t.me/" + username)
+        }
+    })
+}

@@ -9,6 +9,8 @@ public final class ChatRecordingViewOnceButtonNode: HighlightTrackingButtonNode 
     public enum Icon {
         case viewOnce
         case recordMore
+        // Chitgram: the voice changer (Android: the button above the pause button while a voice message is recorded).
+        case voiceChanger
     }
     
     private let icon: Icon
@@ -64,10 +66,18 @@ public final class ChatRecordingViewOnceButtonNode: HighlightTrackingButtonNode 
         
         let updated = self.iconView.image == nil || self.innerIsSelected != isSelected
         self.innerIsSelected = isSelected
-        
+
+        // Chitgram: the voice changer's icon takes the accent colour while an effect is on.
+        if case .voiceChanger = self.icon {
+            let color = isSelected ? theme.chat.inputPanel.panelControlAccentColor : theme.chat.inputPanel.panelControlColor
+            self.iconView.tintColor = color
+            self.iconView.setMonochromaticEffect(tintColor: color)
+            return
+        }
+
         self.iconView.tintColor = theme.chat.inputPanel.panelControlColor
         self.iconView.setMonochromaticEffect(tintColor: self.iconView.tintColor)
-        
+
         if updated {
             if case .viewOnce = self.icon {
                 self.iconView.image = generateTintedImage(image: UIImage(bundleImageName: self.innerIsSelected ? "Media Gallery/ViewOnceEnabled" : "Media Gallery/ViewOnce"), color: .white)?.withRenderingMode(.alwaysTemplate)
@@ -87,9 +97,11 @@ public final class ChatRecordingViewOnceButtonNode: HighlightTrackingButtonNode 
                 self.iconView.image = generateTintedImage(image: UIImage(bundleImageName: self.innerIsSelected ? "Media Gallery/ViewOnceEnabled" : "Media Gallery/ViewOnce"), color: .white)?.withRenderingMode(.alwaysTemplate)
             case .recordMore:
                 self.iconView.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Text/IconMicrophone"), color: .white)?.withRenderingMode(.alwaysTemplate)
+            case .voiceChanger:
+                self.iconView.image = UIImage(systemName: "waveform", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17.0, weight: .medium))?.withRenderingMode(.alwaysTemplate)
             }
-            
-            self.iconView.tintColor = theme.chat.inputPanel.panelControlColor
+
+            self.iconView.tintColor = self.innerIsSelected && self.icon == .voiceChanger ? theme.chat.inputPanel.panelControlAccentColor : theme.chat.inputPanel.panelControlColor
         }
         
         let backgroundFrame = CGRect(origin: CGPoint(x: floorToScreenPixels(size.width / 2.0 - innerSize.width / 2.0), y: floorToScreenPixels(size.height / 2.0 - innerSize.height / 2.0)), size: innerSize)

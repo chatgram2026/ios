@@ -1,6 +1,8 @@
 import Foundation
 import LottieSettings
 import ChitgramCore
+import ChitgramVoice
+import ChitgramVoiceUI
 import UniformTypeIdentifiers
 import UIKit
 import Display
@@ -264,7 +266,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     public var viewOnce = false
     public let viewOnceButton: ChatRecordingViewOnceButtonNode
     public let recordMoreButton: ChatRecordingViewOnceButtonNode
-    
+    // Chitgram: the voice changer, shown with the view-once button once a voice recording is locked (Android: the
+    // button above the pause button). Opens the effects as a sheet; an effect picked applies to the recording at once.
+    public let chitgramVoiceChangerButton: ChatRecordingViewOnceButtonNode
+
     // MARK: - Speech to Text
     private var sttButton: HighlightTrackingButton?
     private var sttButtonBackground: GlassBackgroundView?
@@ -782,7 +787,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         self.viewOnceButton = ChatRecordingViewOnceButtonNode(icon: .viewOnce)
         self.recordMoreButton = ChatRecordingViewOnceButtonNode(icon: .recordMore)
-        
+        self.chitgramVoiceChangerButton = ChatRecordingViewOnceButtonNode(icon: .voiceChanger)
+
         super.init()
         
         self.view.addSubview(self.glassBackgroundContainer)
@@ -1183,6 +1189,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         if let viewForOverlayContent = self.viewForOverlayContent {
             viewForOverlayContent.addSubnode(self.viewOnceButton)
+        }
+
+        // Chitgram: the voice changer button.
+        self.chitgramVoiceChangerButton.addTarget(self, action: #selector(self.chitgramVoiceChangerPressed), forControlEvents: [.touchUpInside])
+        self.chitgramVoiceChangerButton.alpha = 0.0
+        if let viewForOverlayContent = self.viewForOverlayContent {
+            viewForOverlayContent.addSubnode(self.chitgramVoiceChangerButton)
         }
     }
 
@@ -3873,7 +3886,20 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         } else {
             self.viewOnceButton.isHidden = true
         }
-        
+
+        // Chitgram: the voice changer button, above the view-once button (in its place where that one is not shown),
+        // for as long as a voice message is being recorded locked or waits to be sent.
+        let chitgramVoiceChangerSize = self.chitgramVoiceChangerButton.update(theme: interfaceState.theme)
+        let chitgramVoiceChangerY = self.viewOnceButton.isHidden ? viewOnceButtonY : viewOnceButtonY - 48.0
+        let chitgramVoiceChangerFrame = CGRect(origin: CGPoint(x: width - rightInset - 50.0 - UIScreenPixel, y: chitgramVoiceChangerY), size: chitgramVoiceChangerSize)
+        self.chitgramVoiceChangerButton.bounds = CGRect(origin: .zero, size: chitgramVoiceChangerFrame.size)
+        transition.updatePosition(node: self.chitgramVoiceChangerButton, position: chitgramVoiceChangerFrame.center)
+        if self.chitgramVoiceChangerButton.alpha.isZero && viewOnceIsVisible {
+            self.chitgramVoiceChangerButton.update(isSelected: ChitgramVoiceChanger.messages.isOn, animated: false)
+        }
+        transition.updateAlpha(node: self.chitgramVoiceChangerButton, alpha: viewOnceIsVisible ? 1.0 : 0.0)
+        transition.updateTransformScale(node: self.chitgramVoiceChangerButton, scale: viewOnceIsVisible ? 1.0 : 0.01)
+
         let recordMoreSize = self.recordMoreButton.update(theme: interfaceState.theme)
         let recordMoreButtonFrame = CGRect(origin: CGPoint(x: width - rightInset - 50.0 - UIScreenPixel, y: -52.0), size: recordMoreSize)
         self.recordMoreButton.bounds = CGRect(origin: .zero, size: recordMoreButtonFrame.size)
@@ -4051,7 +4077,23 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     @objc private func recordMorePressed() {
         self.interfaceInteraction?.resumeMediaRecording()
     }
-    
+
+    // Chitgram: the effects as a sheet from the bottom (Android VoiceChangerSheet). The recorder follows the choice at
+    // once, so the recording goes on with the new voice.
+    @objc private func chitgramVoiceChangerPressed() {
+        guard let context = self.context, let parentController = self.interfaceInteraction?.chatController() else {
+            return
+        }
+        self.tooltipController?.dismiss()
+        self.interfaceInteraction?.dismissAllTooltips()
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        chitgramPresentVoiceChangerSheet(presentationData: presentationData, forCall: false, present: { [weak parentController] controller in
+            parentController?.present(controller, in: .window(.root))
+        }, closed: { [weak self] in
+            self?.chitgramVoiceChangerButton.update(isSelected: ChitgramVoiceChanger.messages.isOn, animated: true)
+        })
+    }
+
     @objc private func aiButtonPressed() {
         self.interfaceInteraction?.openAICompose()
     }

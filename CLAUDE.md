@@ -51,7 +51,16 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   (`chitgramKeepExpiredMedia` in ManagedAutoremoveMessageOperations), and Android's Notifications section
   (Chitgram settings: vibration in the open chat `chat_vibrate`, action 252; silence non-contacts
   `silence_non_contacts`, switch 245; the main app keeps each account's contact ids in the app group as
-  `chitgram_contacts_<record id>` for the notification extension; `chitgramShouldSilenceNonContact`). Still to do:
+  `chitgram_contacts_<record id>` for the notification extension; `chitgramShouldSilenceNonContact`). And
+  (2026-12-02, the build of 035c7b08 was the first green one with all of this): the voice changer as on Android
+  — a round button above the view-once button once a voice recording is locked (`chitgramVoiceChangerButton` in
+  ChatTextInputPanelNode, `ChatRecordingViewOnceButtonNode.Icon.voiceChanger`) opening the effects as a sheet
+  from the bottom (`submodules/ChitgramVoiceUI`, `chitgramPresentVoiceChangerSheet`; the settings rows open the
+  same sheet), and the recorder follows a pick at once (`chitgramVoiceRevision` in ManagedAudioRecorder); the
+  Chitgram settings screen is titled 877 and its Support section has Android's Rate and Feedback rows (actions
+  253, 254); the tour's overlay got transparent layer contents (without them it took no taps on iOS 26/27, the
+  first open of Chitgram settings stayed dark). Not on iOS yet: the voice changer button on the call screens
+  (calls take the choice from Chitgram settings). Still to do:
   Android's preview of earlier versions under an edited message's text (iOS has the edit history screen), the
   roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).

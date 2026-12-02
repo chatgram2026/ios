@@ -21,6 +21,12 @@ final class ChitgramTourOverlay: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         self.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // A layer that renders nothing gets no real touches on iOS 26/27, though -hitTest: returns its view: without
+        // contents of its own this view never got the taps that move the tour on, and the dimmed screen stayed.
+        // Transparent contents fix that (docs/ios27-windows-and-touches.md).
+        self.layer.contents = generateImage(CGSize(width: 1.0, height: 1.0), rotatedContext: { size, context in
+            context.clear(CGRect(origin: CGPoint(), size: size))
+        })?.cgImage
 
         self.scrim.fillRule = .evenOdd
         self.scrim.fillColor = UIColor(white: 0.0, alpha: 0.62).cgColor

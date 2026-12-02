@@ -25,6 +25,7 @@ import NovagramCallRecordingCore
 import ChitgramCore
 import ChitgramSettings
 import ChitgramVoice
+import ChitgramVoiceUI
 
 private enum NovagramSection: Int32 {
     case accounts = 5
@@ -687,7 +688,7 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .chitgramHeader(_, text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
         case let .chitgramAction(_, id, title, label):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: id == 252 ? "iphone.radiowaves.left.and.right" : (id == 251 ? "phone.fill" : "waveform"), color: id == 252 ? .orange : .violet), title: title, label: label, sectionId: self.section, style: .blocks, action: {
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: chitgramActionSymbol(id), color: chitgramActionColor(id)), title: title, label: label, sectionId: self.section, style: .blocks, action: {
                 arguments.openChitgramAction(id)
             }, tag: self.novagramTag)
         case let .chitgramFooter(_, text):
@@ -1870,6 +1871,9 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     // app's, so only the vibration and the silencing are here.
     entries.append(.chitgramAction(presentationData.theme, 252, ChitgramStrings.get(883), ChitgramChatVibration.currentTitle()))
     entries.append(.chitgramSwitch(presentationData.theme, 245, ChitgramPreferences.Key.silenceNonContacts.rawValue, ChitgramStrings.get(889), ChitgramStrings.get(890), ChitgramPreferences.shared.bool(.silenceNonContacts)))
+    // Chitgram: Android's Support section: Rate Chitgram, Send feedback.
+    entries.append(.chitgramAction(presentationData.theme, 253, ChitgramStrings.get(860), ""))
+    entries.append(.chitgramAction(presentationData.theme, 254, ChitgramStrings.get(861), ""))
 
     // Chitgram: Android's layout (FenixSettings): its sections first, under its headers; Novagram's other rows
     // follow in their own sections.
@@ -1991,9 +1995,13 @@ private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListS
     // Security.
     case .blockForeignUsers:
         place = (13, 10)
-    // Support.
-    case .aboutRow:
+    // Support: Rate Chitgram, Send feedback (Android), then About.
+    case let .chitgramAction(_, id, _, _) where id == 253:
         place = (14, 10)
+    case let .chitgramAction(_, id, _, _) where id == 254:
+        place = (14, 20)
+    case .aboutRow:
+        place = (14, 30)
     default:
         place = nil
     }
@@ -2043,7 +2051,34 @@ private func chitgramAndroidLayout(_ entries: [NovagramEntry]) -> [NovagramEntry
 /// Chitgram: Android's title of this screen (FenixSettings: "Sozlamalar").
 private func chitgramSettingsTitle(_ presentationData: PresentationData) -> String {
     ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
-    return ChitgramStrings.get(236)
+    return ChitgramStrings.get(877)
+}
+
+/// Chitgram: the icon of a `chitgramAction` row.
+private func chitgramActionSymbol(_ id: Int32) -> String {
+    switch id {
+    case 251:
+        return "phone.fill"
+    case 252:
+        return "iphone.radiowaves.left.and.right"
+    case 253:
+        return "star.fill"
+    case 254:
+        return "bubble.left.and.bubble.right.fill"
+    default:
+        return "waveform"
+    }
+}
+
+private func chitgramActionColor(_ id: Int32) -> NovagramIconColor {
+    switch id {
+    case 252, 253:
+        return .orange
+    case 254:
+        return .blue
+    default:
+        return .violet
+    }
 }
 
 /// Chitgram: the icon of a `chitgramSwitch` row.
@@ -2969,10 +3004,17 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
     chitgramRefreshHistorySize()
     arguments.openChitgramAction = { id in
         switch id {
-        case 250:
-            pushControllerImpl?(chitgramVoiceChangerController(context: context, forCall: false))
-        case 251:
-            pushControllerImpl?(chitgramVoiceChangerController(context: context, forCall: true))
+        case 250, 251:
+            // As on Android (VoiceChangerSheet): the effects in a sheet from the bottom; the row shows the choice.
+            chitgramPresentVoiceChangerSheet(presentationData: context.sharedContext.currentPresentationData.with { $0 }, forCall: id == 251, present: { controller in
+                presentControllerImpl?(controller)
+            })
+        case 253:
+            chitgramOpenRateApp(context: context)
+        case 254:
+            chitgramOpenFeedback(context: context, push: { controller in
+                pushControllerImpl?(controller)
+            })
         case 252:
             // Vibration in chats (Android ChatSounds): pick one, felt once as it is picked.
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }

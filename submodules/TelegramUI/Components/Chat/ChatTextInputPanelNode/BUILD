@@ -25,7 +25,10 @@ swift_library(
     deps = [
         # Chitgram: the dictation mic.
         "//submodules/ChitgramCore",
-        "//submodules/Display",
+        # Chitgram: the voice changer button while a voice message is recorded.
+        "//submodules/ChitgramVoice",
+        "//submodules/ChitgramVoiceUI",
+"//submodules/Display",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/SSignalKit/SwiftSignalKit",

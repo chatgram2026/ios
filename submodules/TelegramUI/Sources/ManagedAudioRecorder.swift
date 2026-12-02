@@ -189,7 +189,9 @@ final class ManagedAudioRecorderContext {
     private var processSamples = false
     // Chitgram: the voice changer (Android VoiceEffect) between the microphone and the encoder, one per segment.
     private var chitgramVoiceEffect: ChitgramVoiceEffect?
-    
+    // Chitgram: the choice's revision the effect was made for; a pick made while recording replaces the effect.
+    private var chitgramVoiceRevision = -1
+
     private var toneTimer: SwiftSignalKit.Timer?
     private var idleTimerExtensionDisposable: Disposable?
     
@@ -442,7 +444,8 @@ final class ManagedAudioRecorderContext {
         self.paused = false
         // Chitgram: the voice changer chosen for voice messages, for this segment.
         self.chitgramVoiceEffect = ChitgramVoiceChanger.messages.newEffect(sampleRate: 48000)
-    
+        self.chitgramVoiceRevision = ChitgramVoiceChanger.messages.presetAndRevision().revision
+
         if self.audioSessionDisposable == nil {
             let queue = self.queue
             self.audioSessionDisposable = self.mediaManager.audioSession.push(audioSessionType: .voiceMessageRecording(beginWithTone: self.beginWithTone, pauseMusicOnRecording: self.pauseMusicOnRecording), activate: { [weak self] state in
@@ -593,6 +596,18 @@ final class ManagedAudioRecorderContext {
             return
         }
         
+        // Chitgram: an effect picked while recording (the button above the view-once button) applies from here on:
+        // what the old effect still holds is written first, then the new one takes over.
+        let chitgramRevision = ChitgramVoiceChanger.messages.presetAndRevision().revision
+        if chitgramRevision != self.chitgramVoiceRevision {
+            self.chitgramVoiceRevision = chitgramRevision
+            if let effect = self.chitgramVoiceEffect {
+                self.chitgramVoiceEffect = nil
+                self.chitgramEncode(effect.drain())
+            }
+            self.chitgramVoiceEffect = ChitgramVoiceChanger.messages.newEffect(sampleRate: 48000)
+        }
+
         // Chitgram: the voice changer between the microphone and the encoder.
         if let effect = self.chitgramVoiceEffect, let data = buffer.mData {
             let samples = Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: Int16.self), count: Int(buffer.mDataByteSize) / 2))
