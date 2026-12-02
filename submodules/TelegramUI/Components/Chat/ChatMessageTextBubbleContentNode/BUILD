@@ -11,6 +11,8 @@ swift_library(
     ],
     deps = [
         "//submodules/AsyncDisplayKit",
+        # Chitgram: the earlier versions of an edited message in its bubble.
+        "//submodules/ChitgramCore",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/Display",
         "//submodules/TelegramCore",

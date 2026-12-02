@@ -441,6 +441,14 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 }
                 
                 
+                // Chitgram: an edited message shows what it used to say, right in the bubble, as on Android (EditPreview):
+                // the newest earlier versions above the text as struck-through quotes, and under it how many are kept.
+                // Only for the message's own text (not a translation, a summary, an invoice, a story or a text being sent).
+                if invoice == nil, story == nil, item.attributes.updatingMedia == nil, !isTranslating, !isSummaryApplied, rawText == item.message.text, let chitgramHistory = (item.message.attributes.first(where: { $0 is EditedMessageHistoryAttribute }) as? EditedMessageHistoryAttribute)?.history, let chitgramPreview = chitgramEditPreview(history: chitgramHistory, text: rawText, entities: messageEntities, languageCode: item.presentationData.strings.primaryComponent.languageCode) {
+                    rawText = chitgramPreview.text
+                    messageEntities = chitgramPreview.entities
+                }
+
                 if incoming && item.associatedData.isSuspiciousPeer, let entities = messageEntities {
                     messageEntities = entities.filter(\.isShownFromSuspiciousPeer)
                 }

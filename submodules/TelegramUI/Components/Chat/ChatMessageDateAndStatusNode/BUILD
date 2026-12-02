@@ -28,6 +28,8 @@ swift_library(
         "//submodules/TelegramUI/Components/AnimationCache",
         "//submodules/TelegramUI/Components/MultiAnimationRenderer",
         "//submodules/Novagram/Localization:NovagramLocalization",
+        # Chitgram: Android's "deleted" mark.
+        "//submodules/ChitgramCore",
     ],
     visibility = [
         "//visibility:public",

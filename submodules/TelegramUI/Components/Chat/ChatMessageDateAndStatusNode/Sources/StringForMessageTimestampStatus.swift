@@ -7,6 +7,7 @@ import TextFormat
 import LocalizedPeerData
 import AccountContext
 import NovagramLocalization
+import ChitgramCore
 
 public enum MessageTimestampStatusFormat {
     case full
@@ -252,13 +253,13 @@ public func stringForMessageTimestampStatus(
         }
     }
     
-    if let del = message.attributes.first(where: { $0 is DeletedMessageAttribute }) as? DeletedMessageAttribute {
-        if del.timestamp > 0 {
-            let deletedTimeText = stringForMessageTimestamp(timestamp: del.timestamp, dateTimeFormat: dateTimeFormat)
-            dateText = "🗑 " + NovagramL10n(strings).status_deletedMessage + " · " + deletedTimeText + " " + dateText
-        } else {
-            dateText = "🗑 " + NovagramL10n(strings).status_deletedMessage + " " + dateText
-        }
+    if message.attributes.contains(where: { $0 is DeletedMessageAttribute }) {
+        // Chitgram: as on Android (ChatMessageCell): the bin and who deleted ("Deleted", in a channel or supergroup
+        // "Deleted by channel"), then the message's own time. The word joiner (invisible) ends the mark, so the
+        // status node can paint just the mark red (ChatMessageDateAndStatusNode).
+        ChitgramStrings.setLanguageCode(strings.primaryComponent.languageCode)
+        let who = message.id.peerId.namespace == Namespaces.Peer.CloudChannel ? ChitgramStrings.get(111) : ChitgramStrings.get(110)
+        dateText = "\u{1F5D1}\u{FE0F} " + who + "\u{2060} " + dateText
     }
 
     return dateText

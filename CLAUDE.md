@@ -62,8 +62,12 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   first open of Chitgram settings stayed dark); and the voice changer button on the 1:1 call screen, under the
   back button (`ChitgramCallVoiceChangerControl` in Novagram/Calls, owned by `PrivateCallScreen`, wired in
   `CallControllerNodeV2`; lit while an effect is on). Not on iOS yet: Android's voice changer item in the group
-  call menu (group calls take the choice from Chitgram settings). Still to do:
-  Android's preview of earlier versions under an edited message's text (iOS has the edit history screen), the
+  call menu (group calls take the choice from Chitgram settings). Deleted and edited messages read as on Android, not
+  as Novagram had them (2026-12-02): a kept message's time row says the bin and "Deleted" (110; 111 in channels and
+  supergroups) in red, then the message's own time (StringForMessageTimestampStatus ends the mark with U+2060 and
+  ChatMessageDateAndStatusNode paints up to it); an edited message shows its newest three earlier versions above
+  the text as struck-through quotes with the count under it (`chitgramEditPreview`, ChatMessageTextBubbleContentNode;
+  the history itself stays Novagram's `EditedMessageHistoryAttribute` and its screen). Still to do: the
   roulettes (their rows say "Coming soon" (447) by the owner's choice). Not on iOS: APK shield (owner), Android's
   extra tab button (Novagram's search button beside the tabs stands for it).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a

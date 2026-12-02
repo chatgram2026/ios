@@ -615,7 +615,16 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
             }
             
             let dateFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0))
-            let (date, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: updatedDateText, font: dateFont, textColor: dateColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .middle, constrainedSize: arguments.constrainedSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            // Chitgram: the "deleted" mark of a kept message (StringForMessageTimestampStatus: from the bin to the
+            // word joiner) is red, as on Android; the time keeps its colour.
+            let chitgramDateString = NSMutableAttributedString(attributedString: NSAttributedString(string: updatedDateText, font: dateFont, textColor: dateColor))
+            let chitgramDateText = updatedDateText as NSString
+            let chitgramMarkStart = chitgramDateText.range(of: "\u{1F5D1}")
+            let chitgramMarkEnd = chitgramDateText.range(of: "\u{2060}")
+            if chitgramMarkStart.location != NSNotFound && chitgramMarkEnd.location != NSNotFound && chitgramMarkEnd.location > chitgramMarkStart.location {
+                chitgramDateString.addAttribute(.foregroundColor, value: UIColor(rgb: 0xE5484D), range: NSRange(location: chitgramMarkStart.location, length: chitgramMarkEnd.location - chitgramMarkStart.location))
+            }
+            let (date, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: chitgramDateString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .middle, constrainedSize: arguments.constrainedSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             
             let checkOffset = floor(arguments.presentationData.fontSize.baseDisplaySize * 6.0 / 17.0)
             
