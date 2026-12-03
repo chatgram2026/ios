@@ -112,7 +112,9 @@ same names. Texts come from the Android `org/fenixuz/utils/LanguageCode.kt` (`Ti
   the fork is disabled (HTTP 422), so Codemagic is the only compiler today. Codemagic does what Novagram's removed
   `run.sh` / `publish.sh` did before Bazel: applies `submodules/Novagram/patches/tgcalls.patch` (the call recording's
   audio tap) and builds with `--keep_going` and `-no-warnings-as-errors`. Start a build on branch `chitgram-nova`;
-  the dialog defaults to another branch.
+  the dialog defaults to another branch. Before every push run `python build-system/Make/PostboxImportCheck.py .`
+  (it works on Windows): Make.py runs it first, and one new `import Postbox` stops the build in its first
+  seconds (build 25, 2026-12-03). `AccountManager` and `sharedData(keys:)` are TelegramCore here, no Postbox needed.
 - **Take Novagram as the base** (2026-11-07), keeping the old port on its branches.
 
 ## Secrets
