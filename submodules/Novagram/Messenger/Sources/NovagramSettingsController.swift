@@ -2798,6 +2798,9 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
         if value {
             pincodeVC = ChatPincodeViewController(mode: .set(onSuccess: { code, type, bio in
                 ChatPincodeManager.shared.setVaultPincode(code, type: type, biometricEnabled: bio)
+                // Chitgram: the vault has a code from now on, so the chats hidden on the account's other phones
+                // start hiding here (ChitgramSecretList puts them in when it hears the vault's notification).
+                NotificationCenter.default.post(name: .novagramSecretVaultChanged, object: nil)
                 Queue.mainQueue().async { refreshSecretVault() }
             }), presentationData: presentationData)
         } else {

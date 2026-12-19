@@ -111,12 +111,65 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`
   (ChitgramCore); a new shared Novagram setting needs a pair there. Badges (the blue "Ch" mark) read Firestore
   over REST with the Codemagic `CHITGRAM_FIREBASE_*` values; checked working with them on 2026-11-25.
+- **Hidden chats follow the account** (2026-12-19; Android 1.0.20's `secret_dialog_times`; written blind, in no
+  build yet). `ChitgramSecretSync` is Android's `SecretSync` line for line (`id:time,…`, Android's dialog ids,
+  + hidden / − taken out, the later action wins, same second: hidden). `ChitgramSecretList` keeps that list beside
+  Novagram's vault, in the vault's own `pro_messager` preferences (`secret_dialog_times`, `chitgram_vault_seen`) so
+  the two are wiped together, and `ChitgramCloud.sync` merges it like the Premium locks. What is done to the vault
+  by hand is found by comparing it with what it held at the last look and written with its time; what a merge
+  changes is carried out on the vault (`reconcile`, safe to repeat). An Android id below zero is a group or a
+  channel and only a loaded chat tells which, so both forms go into the vault (the one that does not exist matches
+  nothing): `SecretVaultManager.count()` is no longer a number of chats. The code stays on the phone: while the
+  vault has no code here nothing is put into it, the list is only kept and passed on, and the app behaves as
+  before; when a code is set the settings screen posts the vault's notification and the list's chats go in. Turning
+  the vault off takes every chat out on the account's other phones too, as on Android (the switch's footer says
+  so). What `reconcile` puts in is muted and what it takes out gets the default back, through the engine of the
+  account seen last, and only for chats that account has loaded. When the manager's view of the vault and its
+  stored key disagree (the manager keeps what it read first), nothing is concluded, written or sent: an unknown
+  vault read as an empty one would take every chat out on all phones. The first sync of a build that knows the
+  list is not throttled (`chitgram_cloud_secret_first_<id>`). Known and left: the hidden list's screen is
+  the chat list filtered row by row, so an old chat that is not loaded yet shows there only once the list reaches
+  it (Android reads its folder by the id list since 1.0.19); the vault is one for all accounts of the phone; Saved
+  Messages is never hidden from another phone; a chat in the Archive is not hidden (Novagram's rule). The rules
+  were run as a model against an Android phone's (`D:/ChitgramBuild/tools/r8check/ios_secret_list_sim.py`, Python
+  written after the Swift statement by statement: it checks the design, not the Swift).
+- **Premium periods** (2026-12-19, Android 1.0.22): a period of zero is never a lock. `ChitgramPremium` drops zeros
+  where locks are read, stored and taken from the cloud, and keeps no lock at all while the price pin has never
+  been read on the device (the built-in 400/4000 are a guess, not a price).
+- Found, not changed (2026-12-19): the auto messenger's copy writes a channel as −100… (`chitgramAndroidDialogId`),
+  while Android's dialog id is minus the channel's id, the same as for a group. Tasks aimed at channels and
+  supergroups therefore do not match between the two apps. Android's `ChitgramCloud.sync` takes a copy it cannot
+  read for an empty one and writes over it; iOS no longer does when the copy has all its parts or a part is under
+  ten minutes old (only the leftovers of a first write that broke off are written over).
 - **Free builds:** `.github/workflows/chitgram-testflight.yml` does codemagic.yaml's TestFlight build on GitHub's
   free runners (started by hand; registered on the default branch `chitgram`). GitHub has paused Actions on this
   fork ("due to the scale of GitHub Actions usage"); only the owner can re-enable it, and it needs the repository
   secrets listed at its top, including a new App Store Connect API key.
 - Persisted Novagram identifiers (`pro_messager` suite, `fenix_*` keys, `uz.fenixuz.app.ChatLock` keychain service)
   stay as they are: they are internal names, and the iOS app has no users yet.
+
+## Never lose what users have (owner, 2026-12-16)
+
+Android 1.0.18 could not read one small record the older releases had written, and everybody's hidden chats were
+locked away. It took more releases, a public apology and half the Premium price. The owner asked for this never to
+happen again, in both apps (the full text and the release steps are in the Android CLAUDE.md).
+
+- **What is stored or synced is a file format.** Read and write it key by key. Every form a build that reached
+  people wrote stays readable: never rename a key, change its type or give it a new meaning without reading the old
+  form first. A `Codable` type whose fields are renamed stops reading what it wrote.
+- **"Could not read" is not "there is nothing".** Keep what is stored, never write over it, never show the feature
+  as switched off (`ChitgramCloud.sync` leaves a copy it cannot read alone; `ChitgramSecretList` does nothing when
+  the vault is not known for sure).
+- **"Not known yet" is not zero.** No conclusion is stored before its data arrived (the Premium period locked as 0
+  while the prices were unread).
+- **A list that two phones share is merged entry by entry** (`ChitgramSecretSync.merge`, the Premium locks), never
+  "the newest whole value wins".
+- **Whatever we hide needs a way back** that does not depend on the same record.
+- When users say something is gone: never tell them to delete the app, and get three facts before explaining: the
+  version, updated or reinstalled, what the screen shows.
+- A pinned post in @chitgram_org is read by every copy of both apps: one with a word like "Premium" or "narx" and two
+  numbers joined by a dash is taken for the price list ("1-2 soniya" = a month for 2 Stars). Prices since
+  2026-12-16: 30 Stars a month, 300 a year (`1-30 12-300`).
 
 ## The owner
 

@@ -82,10 +82,11 @@ public enum SecretVaultStrings {
     public static func settingsFooter(langCode: String) -> String {
         localized(
             lang: langCode,
-            en: "Hidden chats disappear from your main list and are muted. To open them, long-press the “Chats” title, then enter your passcode.",
-            uz: "Yashirin chatlar asosiy ro'yxatdan yo'qoladi va ovozsiz bo'ladi. Ularni ochish uchun “Chats” sarlavhasini bosib turing, so'ng kod-parolni kiriting.",
-            ru: "Скрытые чаты исчезают из основного списка и отключают уведомления. Чтобы открыть их, зажмите заголовок «Chats» и введите код-пароль.",
-            zh: "隐藏的聊天会从主列表中消失并被静音。要打开它们，请长按“聊天”标题，然后输入密码。"
+            // Chitgram: the last two sentences — the list follows the account (ChitgramSecretList), the passcode does not.
+            en: "Hidden chats disappear from your main list and are muted. To open them, long-press the “Chats” title, then enter your passcode. The list of hidden chats follows your account to your other phones: turning this off shows them again there too. The passcode stays on this phone only.",
+            uz: "Yashirin chatlar asosiy ro'yxatdan yo'qoladi va ovozsiz bo'ladi. Ularni ochish uchun “Chats” sarlavhasini bosib turing, so'ng kod-parolni kiriting. Yashirin chatlar ro'yxati akkauntingiz bilan boshqa telefonlaringizga ham o'tadi: buni o'chirsangiz, ular o'sha telefonlarda ham yana ko'rinadi. Kod-parol faqat shu telefonda qoladi.",
+            ru: "Скрытые чаты исчезают из основного списка и отключают уведомления. Чтобы открыть их, зажмите заголовок «Chats» и введите код-пароль. Список скрытых чатов переходит вместе с аккаунтом на другие ваши телефоны: если отключить эту функцию, чаты снова появятся и там. Код-пароль остаётся только на этом телефоне.",
+            zh: "隐藏的聊天会从主列表中消失并被静音。要打开它们，请长按“聊天”标题，然后输入密码。隐藏聊天的列表会随账号同步到您的其他手机：关闭此功能后，这些聊天在其他手机上也会重新显示。密码只保存在本机。"
         )
     }
 

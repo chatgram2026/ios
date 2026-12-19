@@ -116,15 +116,21 @@ public enum ChitgramPremium {
     }
 
     /// Android key `premium_credits_<account>`: the period each payment bought, locked when first seen.
+    ///
+    /// A period of zero is never a lock (Android 1.0.22 `PremiumLocks`). It only ever meant "this payment fitted no
+    /// price known at that moment" — the price pin had not been read yet, or the prices were higher then — and the
+    /// builds before 2026-12-19 kept it for good and passed it to the account's other phones. Zeros are dropped where
+    /// the locks are read, stored and taken from the cloud, so such a payment is priced again.
     private static func locks(_ accountPeerId: EnginePeer.Id) -> [String: Int64] {
         guard let data = self.defaults.data(forKey: "premium_credits_\(accountPeerId.toInt64())"), let value = try? JSONDecoder().decode([String: Int64].self, from: data) else {
             return [:]
         }
-        return value
+        return value.filter { $0.value > 0 }
     }
 
     private static func storeLocks(_ locks: [String: Int64], _ accountPeerId: EnginePeer.Id) {
-        if let data = try? JSONEncoder().encode(locks) {
+        let kept = locks.filter { $0.value > 0 }
+        if let data = try? JSONEncoder().encode(kept) {
             self.defaults.set(data, forKey: "premium_credits_\(accountPeerId.toInt64())")
         }
     }
@@ -147,6 +153,7 @@ public enum ChitgramPremium {
     }
 
     /// Android's cloud value read back, each period clamped as `computeUntil` clamps it; nil when it is not one.
+    /// A zero some older build wrote is not a lock and is left out.
     private static func parseCloudLocks(_ value: String) -> [String: Int64]? {
         guard let data = value.data(using: .utf8), let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             return nil
@@ -162,7 +169,9 @@ public enum ChitgramPremium {
             } else {
                 continue
             }
-            result[id] = max(0, min(longest, seconds))
+            if seconds > 0 {
+                result[id] = min(longest, seconds)
+            }
         }
         return result
     }
@@ -227,11 +236,17 @@ public enum ChitgramPremium {
         }.sorted(by: { $0.date < $1.date })
         for payment in payments {
             let seconds: Int64
-            if let locked = locks[payment.id] {
-                seconds = max(0, min(longest, locked))
+            if let locked = locks[payment.id], locked > 0 {
+                seconds = min(longest, locked)
             } else {
+                // Not locked yet, or "locked" at nothing by an older build: priced now, and kept only when it bought
+                // something. "Fits no price today" is not a period.
                 seconds = self.secondsFor(stars: abs(payment.count.amount.value), plans: plans)
-                locks[payment.id] = seconds
+                if seconds > 0 {
+                    locks[payment.id] = seconds
+                } else {
+                    locks.removeValue(forKey: payment.id)
+                }
             }
             if seconds > 0 {
                 until = max(until, Int64(payment.date)) + seconds
@@ -295,7 +310,11 @@ public enum ChitgramPremium {
                 // history came back incomplete.
                 let previous = Int32(clamping: self.defaults.integer(forKey: self.key("until", accountPeerId)))
                 let until = max(self.computeUntil(transactions: transactions, channelId: channel.id, locks: &locks), previous)
-                self.storeLocks(locks, accountPeerId)
+                // "Not known yet" is not a price: while the price pin has never been read on this device the periods
+                // above come from the built-in prices, and such a guess is not kept as a payment's period.
+                if self.defaults.string(forKey: self.plansKey) != nil {
+                    self.storeLocks(locks, accountPeerId)
+                }
                 self.defaults.set(Int(until), forKey: self.key("until", accountPeerId))
                 self.defaults.set(Date().timeIntervalSince1970, forKey: self.key("checked_at", accountPeerId))
                 self.notifyChanged()

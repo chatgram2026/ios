@@ -13,6 +13,10 @@ import ChitgramCore
 /// overwrite what was set elsewhere. Only settings both apps mean the same way are shared; per-chat settings are
 /// left out (chat ids differ between the apps), and so are passwords and per-account data, except Premium's payment
 /// locks (`premiumLocksKey`).
+///
+/// Two values are lists, not switches, and are never replaced whole (Android `mergeByItem`): Premium's payment locks
+/// and the hidden chats (`ChitgramSecretList`). Each is merged entry by entry, and written back only when this
+/// device has something the cloud's lacks. A key this build does not know is passed on untouched.
 public enum ChitgramCloud {
     private static let tag = "#chitgram_settings"
     private static let head = "\u{2699}\u{FE0F} Chitgram \u{00B7} sozlamalar nusxasi \u{2014} o'chirmang"
@@ -20,6 +24,11 @@ public enum ChitgramCloud {
     /// Android's Premium payment locks for this account (its `premium_credits_<slot>`, written to the cloud with the
     /// slot as "@"). Not a switch: merged lock by lock in `sync`, never through `applySynced`.
     private static let premiumLocksKey = "premium_credits_@"
+    /// Set once an account's copy has been read by a build that knows the hidden chats' list (`onResume`).
+    private static let secretFirstSyncKey = "chitgram_cloud_secret_first_"
+    /// A part younger than this may belong to a copy another phone is still writing (a copy's `rev` is the writer's
+    /// clock in milliseconds).
+    private static let writingMilliseconds: Int64 = 10 * 60 * 1000
     private static let chunk = 3500
     /// Telegram schedules at most a year ahead.
     private static let keepSeconds: Int32 = 360 * 24 * 60 * 60
@@ -71,6 +80,7 @@ public enum ChitgramCloud {
     /// after the app comes to the screen: a switch flipped in between must still reach the copy (Android `listen`).
     public static func listen(context: AccountContext) {
         self.lastContext = context
+        ChitgramSecretList.noteAccount(context)
         if self.observer == nil {
             self.observer = NotificationCenter.default.addObserver(forName: ChitgramPreferences.didChangeNotification, object: nil, queue: .main, using: { notification in
                 guard let key = notification.userInfo?["key"] as? String, self.keys[key] != nil else {
@@ -79,25 +89,37 @@ public enum ChitgramCloud {
                 if notification.userInfo?["synced"] as? Bool == true {
                     return
                 }
-                // Several switches flipped in a row become one write.
-                self.pushTimer?.invalidate()
-                let timer = SwiftSignalKit.Timer(timeout: self.pushDelay, repeat: false, completion: {
-                    if let context = self.lastContext {
-                        self.sync(context: context)
-                    }
-                }, queue: Queue.mainQueue())
-                self.pushTimer = timer
-                timer.start()
+                self.schedulePush()
+            })
+            // A chat hidden or taken out on this iPhone reaches the copy the same way.
+            ChitgramSecretList.start(onLocalChange: {
+                self.schedulePush()
             })
         }
+    }
+
+    /// Several switches flipped in a row become one write.
+    private static func schedulePush() {
+        self.pushTimer?.invalidate()
+        let timer = SwiftSignalKit.Timer(timeout: self.pushDelay, repeat: false, completion: {
+            if let context = self.lastContext {
+                self.sync(context: context)
+            }
+        }, queue: Queue.mainQueue())
+        self.pushTimer = timer
+        timer.start()
     }
 
     /// A little after the app comes to the screen: sync, at most every 10 minutes.
     public static func onResume(context: AccountContext) {
         self.listen(context: context)
-        let key = "chitgram_cloud_synced_\(context.account.peerId.toInt64())"
-        if Date().timeIntervalSince1970 - self.defaults.double(forKey: key) < self.syncThrottle {
-            return
+        let id = context.account.peerId.toInt64()
+        // The first sync that knows the hidden chats' list is not held back: the list is sent right after the update
+        // and fetched right after a login, not at the next sync the throttle lets through (Android 1.0.20's lesson).
+        if self.defaults.bool(forKey: "\(self.secretFirstSyncKey)\(id)") {
+            if Date().timeIntervalSince1970 - self.defaults.double(forKey: "chitgram_cloud_synced_\(id)") < self.syncThrottle {
+                return
+            }
         }
         self.sync(context: context)
     }
@@ -169,6 +191,20 @@ public enum ChitgramCloud {
             self.defaults.set(Date().timeIntervalSince1970, forKey: "chitgram_cloud_synced_\(selfId.toInt64())")
             let parts = posts.compactMap(self.parse)
             let newest = self.newestComplete(parts)
+            if newest == nil && !parts.isEmpty {
+                // "Could not read" is not "there is nothing". Parts of a copy are there and no copy can be read.
+                // Taking that for empty would write this device's values over it and delete it, the hidden chats'
+                // list and the Premium periods with it. So it is left alone and looked at again at the next sync:
+                //  - when a copy has all its parts and still cannot be read (a form this build does not know);
+                //  - when a part is minutes old (another phone is in the middle of writing the first copy).
+                // Only the parts of a first write that broke off long ago are written over, as before.
+                let fresh = parts.contains(where: { $0.rev > self.now() - self.writingMilliseconds })
+                if fresh || self.hasWholeCopy(parts) {
+                    self.finish()
+                    return
+                }
+            }
+            self.defaults.set(true, forKey: "\(self.secretFirstSyncKey)\(selfId.toInt64())")
             let cloud = newest?.settings ?? [:]
 
             // The cloud's newer settings come in first.
@@ -208,8 +244,15 @@ public enum ChitgramCloud {
             }
             let premiumLocksNewerHere = !ChitgramPremium.cloudLocksAreCurrent(premiumCloudValue, accountPeerId: selfId)
 
+            // The hidden chats (Android SecretSync): the cloud's list is merged into this iPhone's chat by chat, the
+            // later action winning. Never "the newer whole list wins": a phone with an older list would show a chat
+            // again. Anything but a text there (a "removed" mark some phone wrote) is an empty list, as on Android.
+            let secretCloud = cloud[ChitgramSecretList.cloudKey]
+            let secretCloudText = secretCloud.flatMap { $0.type == "s" ? $0.value : nil }
+            let secretNewerHere = ChitgramSecretList.merge(cloudText: secretCloudText, context: context)
+
             let local = self.snapshot(times: times)
-            let newerHere = premiumLocksNewerHere || local.contains(where: { key, item in item.at > (cloud[key]?.at ?? 0) })
+            let newerHere = premiumLocksNewerHere || secretNewerHere || local.contains(where: { key, item in item.at > (cloud[key]?.at ?? 0) })
             let nowSeconds = account.network.getApproximateRemoteTimestamp()
             let aging = newest.map { newest in (newest.parts.map(\.date).min() ?? 0) < nowSeconds + self.refreshBefore } ?? false
             let older = parts.filter { part in newest.map { part.rev < $0.rev } ?? false }.map(\.messageId)
@@ -227,6 +270,11 @@ public enum ChitgramCloud {
             }
             if premiumLocksNewerHere, let value = ChitgramPremium.cloudLocksValue(accountPeerId: selfId) {
                 merged[self.premiumLocksKey] = Item(type: "s", value: value, at: self.now())
+            }
+            if secretNewerHere, let value = ChitgramSecretList.cloudValue() {
+                // The merged list: everything the cloud's had and what this iPhone adds. Later than the cloud's own
+                // time, so every other phone looks at it.
+                merged[ChitgramSecretList.cloudKey] = Item(type: "s", value: value, at: max(self.now(), (secretCloud?.at ?? 0) &+ 1))
             }
             self.write(account: account, settings: merged, completion: { ok in
                 // The new copy is complete: every older one can go.
@@ -264,6 +312,27 @@ public enum ChitgramCloud {
         }
         let data = index + 1 < lines.count ? lines[index + 1].trimmingCharacters(in: .whitespaces) : ""
         return Part(rev: rev, part: part, total: total, data: data, messageId: post.id, date: post.date)
+    }
+
+    /// True when some copy has every one of its parts (`sync` asks this only when none of them could be read).
+    private static func hasWholeCopy(_ parts: [Part]) -> Bool {
+        let groups = Dictionary(grouping: parts, by: \.rev)
+        for group in groups.values {
+            // A whole copy has at least as many messages as it says it has parts.
+            guard let total = group.first?.total, total > 0, total <= group.count else {
+                continue
+            }
+            var found = 0
+            for index in 1 ... total {
+                if group.contains(where: { $0.part == index }) {
+                    found += 1
+                }
+            }
+            if found == total {
+                return true
+            }
+        }
+        return false
     }
 
     /// The newest copy whose parts are all there; a copy still being written is skipped.
