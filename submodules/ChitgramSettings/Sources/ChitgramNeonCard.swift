@@ -270,7 +270,8 @@ final class ChitgramNeonCardPainter {
             self.text(caption, font: font, color: UIColor(white: 1.0, alpha: 200.0 / 255.0), x: cx, baseline: top + side + 86.0 * u, centered: true)
         }
 
-        let (footer, footerFont) = self.fit("Chitgram  ·  App Store  ·  Google Play", size: 34.0 * u, maxWidth: w - 160.0 * u)
+        // Android's card names both stores; an app on the App Store may not name another platform (guideline 2.3.10).
+        let (footer, footerFont) = self.fit("Chitgram  ·  App Store", size: 34.0 * u, maxWidth: w - 160.0 * u)
         self.text(footer, font: footerFont, color: ChitgramNeonCard.grey, x: cx, baseline: h * 0.958, centered: true)
     }
 

@@ -158,11 +158,9 @@ public final class AuthorizationSequenceCodeEntryController: ViewController {
                 
         self.controllerNode.activateInput()
 
-        // Novagram: Apple Review demo akkount uchun SMS kodni avtomatik fetch + iOS alert
+        // Novagram: the demo account's login code is fetched and entered (Android `DemoNumber`).
+        // Chitgram: nothing on this screen is hidden for the demo number ("Didn't get the code?" stays).
         if let (number, _, codeType, nextType, _, _, _) = self.data {
-            if NovagramDemoCodeFetcher.isDemoPhone(number) {
-                self.controllerNode.novagramHideNextOption(true)
-            }
             // Kod boshqa faol sessiyaga yuborilgan bo'lsa SMS-forwarder uni ko'rmaydi —
             // fetcher SMS'ga qayta so'rov yuborishi kerak.
             var codeSentToOtherSession = false

@@ -16,7 +16,6 @@ import NovagramLocalization
 import NovagramBrand
 import NovagramUnreadReminder
 import NovagramChatLock
-import NovagramAutoProxy
 import NovagramSecretVault
 import NovagramStoryUnlock
 import NovagramPremiumUnlock
@@ -131,7 +130,6 @@ private enum NovagramEntry: ItemListNodeEntry {
     // — Protection Section —
     case protectionHeader(String)
     case blockForeignUsers(PresentationTheme, String, String, Bool)
-    case enableNovagramProxy(PresentationTheme, String, String, Bool)
     // Feature #46: Chat Lock master toggle — enables per-chat lock + sets the master pincode
     case chatLockMasterEnabled(PresentationTheme, String, String, Bool, Bool)
     case autoDownloadDisabled(PresentationTheme, String, String, Bool, Bool)
@@ -237,7 +235,7 @@ private enum NovagramEntry: ItemListNodeEntry {
             return NovagramSection.stt.rawValue
         case .carPlayHeader, .carPlay, .carPlayFooter:
             return NovagramSection.carPlay.rawValue
-        case .protectionHeader, .blockForeignUsers, .enableNovagramProxy, .chatLockMasterEnabled, .autoDownloadDisabled, .sendConfirmEnabled, .protectionFooter:
+        case .protectionHeader, .blockForeignUsers, .chatLockMasterEnabled, .autoDownloadDisabled, .sendConfirmEnabled, .protectionFooter:
             return NovagramSection.protection.rawValue
         case .appearanceHeader, .whiteThemeAccent, .appearanceFooter:
             return NovagramSection.appearance.rawValue
@@ -325,7 +323,6 @@ private enum NovagramEntry: ItemListNodeEntry {
         case .chatLockMasterEnabled:     return 43
         case .autoDownloadDisabled:      return 44
         case .sendConfirmEnabled:        return 45
-        case .enableNovagramProxy:        return 46
         case .protectionFooter:          return 47
         // Appearance (Feature #23)
         case .appearanceHeader:          return 50
@@ -524,8 +521,6 @@ private enum NovagramEntry: ItemListNodeEntry {
             if case let .protectionHeader(rhsText) = rhs, lhsText == rhsText { return true } else { return false }
         case let .blockForeignUsers(lhsTheme, lhsTitle, lhsText, lhsValue):
             if case let .blockForeignUsers(rhsTheme, rhsTitle, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsText == rhsText, lhsValue == rhsValue { return true } else { return false }
-        case let .enableNovagramProxy(lhsTheme, lhsTitle, lhsText, lhsValue):
-            if case let .enableNovagramProxy(rhsTheme, rhsTitle, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsText == rhsText, lhsValue == rhsValue { return true } else { return false }
         case let .chatLockMasterEnabled(lhsTheme, lhsTitle, lhsText, lhsValue, lhsIsNew):
             if case let .chatLockMasterEnabled(rhsTheme, rhsTitle, rhsText, rhsValue, rhsIsNew) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsText == rhsText, lhsValue == rhsValue, lhsIsNew == rhsIsNew { return true } else { return false }
         case let .autoDownloadDisabled(lhsTheme, lhsTitle, lhsText, lhsValue, lhsIsNew):
@@ -666,7 +661,6 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .chatLockMasterEnabled(_, title, _, _, _): return (.chatLock, title)
         case let .autoDownloadDisabled(_, title, _, _, _):  return (.autoDownload, title)
         case let .sendConfirmEnabled(_, title, _, _, _):    return (.sendConfirm, title)
-        case let .enableNovagramProxy(_, title, _, _):      return (.proxy, title)
 
         case let .whiteThemeAccent(_, title, _, _, _):      return (.whiteAccent, title)
 
@@ -972,10 +966,6 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .blockForeignUsers(_, title, text, value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: "person.crop.circle.badge.xmark", color: .orange), title: title, text: text, value: value, sectionId: self.section, style: .blocks, updated: { val in
                 arguments.updateBlockForeignUsers(val)
-            }, tag: self.novagramTag)
-        case let .enableNovagramProxy(_, title, text, value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: "lock.shield", color: .green), title: title, text: text, value: value, sectionId: self.section, style: .blocks, updated: { val in
-                arguments.updateEnableNovagramProxy(val)
             }, tag: self.novagramTag)
         case let .chatLockMasterEnabled(_, title, text, value, isNew):
             // Feature #46: Chat Lock master toggle — on turns the feature on and sets the master pincode
@@ -1380,7 +1370,6 @@ private struct NovagramSettingsState: Equatable {
     var sttEnabled: Bool
     var sttLanguage: String
     var blockForeignUsers: Bool
-    var enableNovagramProxy: Bool
     // Feature #46: Chat Lock master toggle — mirrors ChatPincodeManager.isMasterEnabled()
     var chatLockMasterEnabled: Bool
     var secretVaultEnabled: Bool
@@ -1446,7 +1435,6 @@ private struct NovagramSettingsState: Equatable {
         self.sttEnabled = UserDefaults(suiteName: "pro_messager")?.object(forKey: "stt_enabled") as? Bool ?? false
         self.sttLanguage = UserDefaults(suiteName: "pro_messager")?.string(forKey: "stt_language") ?? "en-US"
         self.blockForeignUsers = UserDefaults(suiteName: "pro_messager")?.bool(forKey: "block_foreign_users") ?? false
-        self.enableNovagramProxy = UserDefaults(suiteName: "pro_messager")?.bool(forKey: "novagram_proxy_enabled") ?? false
         // Feature #46: read live from the keychain-backed manager (its own store, not UserDefaults)
         self.chatLockMasterEnabled = ChatPincodeManager.shared.isMasterEnabled()
         self.secretVaultEnabled = ChatPincodeManager.shared.isVaultEnabled()
@@ -1538,9 +1526,6 @@ private struct NovagramSettingsState: Equatable {
             return false
         }
         if lhs.blockForeignUsers != rhs.blockForeignUsers {
-            return false
-        }
-        if lhs.enableNovagramProxy != rhs.enableNovagramProxy {
             return false
         }
         if lhs.chatLockMasterEnabled != rhs.chatLockMasterEnabled {
@@ -1800,7 +1785,6 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     for (id, key, titleId, textId) in chitgramConfirmRows {
         entries.append(.chitgramSwitch(presentationData.theme, id, key.rawValue, ChitgramStrings.get(titleId), ChitgramStrings.get(textId), ChitgramPreferences.shared.bool(key)))
     }
-    entries.append(.enableNovagramProxy(presentationData.theme, NovagramProxyStrings.toggleTitle(langCode: langCode), NovagramProxyStrings.toggleSubtitle(langCode: langCode), state.enableNovagramProxy))
     entries.append(.protectionFooter(presentationData.theme, l10n.settings_protection_footer))
 
     // ─── APPEARANCE (Feature #23) ───
@@ -2410,7 +2394,6 @@ private final class NovagramSettingsArguments {
     let updateSttEnabled: (Bool) -> Void
     let openSttLanguageSettings: () -> Void
     let updateBlockForeignUsers: (Bool) -> Void
-    let updateEnableNovagramProxy: (Bool) -> Void
     let updateChatLockMaster: (Bool) -> Void
     let updateSecretVault: (Bool) -> Void
     let updateSecretVaultBiometric: (Bool) -> Void
@@ -2453,7 +2436,7 @@ private final class NovagramSettingsArguments {
     var openChitgramPage: (Int32) -> Void = { _ in }
     var openChitgramFeature: (Int32) -> Void = { _ in }
 
-    init(openAccounts: @escaping () -> Void, openAbout: @escaping () -> Void, openNovagramBots: @escaping () -> Void, openCalls: @escaping () -> Void, updateShowDeletedMessages: @escaping (Bool) -> Void, updateHideFolders: @escaping (Bool) -> Void, updateShowStories: @escaping (Bool) -> Void, updateShowMutualContactSymbol: @escaping (Bool) -> Void, updateShowGhostMode: @escaping (Bool) -> Void, updateShowViewFirstMessage: @escaping (Bool) -> Void, updateLongPressCameraSelection: @escaping (Bool) -> Void, updateEditedHistoryEnabled: @escaping (Bool) -> Void, updateRoundVideoFromGallery: @escaping (Bool) -> Void, updateForwardHideNames: @escaping (Bool) -> Void, updateUnlimitedPins: @escaping (Bool) -> Void, updateCallDataSaving: @escaping (Bool) -> Void, updateTranslateMessages: @escaping (Bool) -> Void, openTranslationSettings: @escaping () -> Void, openTextStyleSettings: @escaping () -> Void, openAutoTextSettings: @escaping () -> Void, openAutoTranslateSettings: @escaping () -> Void, updateSttEnabled: @escaping (Bool) -> Void, openSttLanguageSettings: @escaping () -> Void, updateBlockForeignUsers: @escaping (Bool) -> Void, updateEnableNovagramProxy: @escaping (Bool) -> Void, updateChatLockMaster: @escaping (Bool) -> Void, updateSecretVault: @escaping (Bool) -> Void, updateSecretVaultBiometric: @escaping (Bool) -> Void, updateWhiteThemeAccent: @escaping (Bool) -> Void, updateVoiceTranslate: @escaping (Bool) -> Void, updateAutoDownloadDisabled: @escaping (Bool) -> Void, updateSendTranslateConfirm: @escaping (Bool) -> Void, updateSendConfirmEnabled: @escaping (Bool) -> Void, updateAutoStickerEnabled: @escaping (Bool) -> Void, updateHeartEffectEnabled: @escaping (Bool) -> Void, updateReminderEnabled: @escaping (Bool) -> Void, openReminderTimeSettings: @escaping () -> Void, openReminderSoundSettings: @escaping () -> Void, addRecommendedFolders: @escaping () -> Void, openFolderStyle: @escaping () -> Void, updateChannelHistory: @escaping (Bool) -> Void, updateSettingsLinks: @escaping (Bool) -> Void, shareNovagramProLink: @escaping () -> Void, updateAutoAccept: @escaping (Bool) -> Void, updateAdminFolders: @escaping (Bool) -> Void, updateFoldersPrompt: @escaping (Bool) -> Void, updateShowAds: @escaping (Bool) -> Void, updateAdEventsOff: @escaping (Bool) -> Void, updateCurrencyRatesView: @escaping (Bool) -> Void, updateAdsPanel: @escaping (Bool) -> Void, updateStoryUnlock: @escaping (Bool) -> Void, updateTranslateChatsUnlock: @escaping (Bool) -> Void, openCarPlay: @escaping () -> Void) {
+    init(openAccounts: @escaping () -> Void, openAbout: @escaping () -> Void, openNovagramBots: @escaping () -> Void, openCalls: @escaping () -> Void, updateShowDeletedMessages: @escaping (Bool) -> Void, updateHideFolders: @escaping (Bool) -> Void, updateShowStories: @escaping (Bool) -> Void, updateShowMutualContactSymbol: @escaping (Bool) -> Void, updateShowGhostMode: @escaping (Bool) -> Void, updateShowViewFirstMessage: @escaping (Bool) -> Void, updateLongPressCameraSelection: @escaping (Bool) -> Void, updateEditedHistoryEnabled: @escaping (Bool) -> Void, updateRoundVideoFromGallery: @escaping (Bool) -> Void, updateForwardHideNames: @escaping (Bool) -> Void, updateUnlimitedPins: @escaping (Bool) -> Void, updateCallDataSaving: @escaping (Bool) -> Void, updateTranslateMessages: @escaping (Bool) -> Void, openTranslationSettings: @escaping () -> Void, openTextStyleSettings: @escaping () -> Void, openAutoTextSettings: @escaping () -> Void, openAutoTranslateSettings: @escaping () -> Void, updateSttEnabled: @escaping (Bool) -> Void, openSttLanguageSettings: @escaping () -> Void, updateBlockForeignUsers: @escaping (Bool) -> Void, updateChatLockMaster: @escaping (Bool) -> Void, updateSecretVault: @escaping (Bool) -> Void, updateSecretVaultBiometric: @escaping (Bool) -> Void, updateWhiteThemeAccent: @escaping (Bool) -> Void, updateVoiceTranslate: @escaping (Bool) -> Void, updateAutoDownloadDisabled: @escaping (Bool) -> Void, updateSendTranslateConfirm: @escaping (Bool) -> Void, updateSendConfirmEnabled: @escaping (Bool) -> Void, updateAutoStickerEnabled: @escaping (Bool) -> Void, updateHeartEffectEnabled: @escaping (Bool) -> Void, updateReminderEnabled: @escaping (Bool) -> Void, openReminderTimeSettings: @escaping () -> Void, openReminderSoundSettings: @escaping () -> Void, addRecommendedFolders: @escaping () -> Void, openFolderStyle: @escaping () -> Void, updateChannelHistory: @escaping (Bool) -> Void, updateSettingsLinks: @escaping (Bool) -> Void, shareNovagramProLink: @escaping () -> Void, updateAutoAccept: @escaping (Bool) -> Void, updateAdminFolders: @escaping (Bool) -> Void, updateFoldersPrompt: @escaping (Bool) -> Void, updateShowAds: @escaping (Bool) -> Void, updateAdEventsOff: @escaping (Bool) -> Void, updateCurrencyRatesView: @escaping (Bool) -> Void, updateAdsPanel: @escaping (Bool) -> Void, updateStoryUnlock: @escaping (Bool) -> Void, updateTranslateChatsUnlock: @escaping (Bool) -> Void, openCarPlay: @escaping () -> Void) {
         self.openAccounts = openAccounts
         self.openAbout = openAbout
         self.openNovagramBots = openNovagramBots
@@ -2478,7 +2461,6 @@ private final class NovagramSettingsArguments {
         self.updateSttEnabled = updateSttEnabled
         self.openSttLanguageSettings = openSttLanguageSettings
         self.updateBlockForeignUsers = updateBlockForeignUsers
-        self.updateEnableNovagramProxy = updateEnableNovagramProxy
         self.updateChatLockMaster = updateChatLockMaster
         self.updateSecretVault = updateSecretVault
         self.updateSecretVaultBiometric = updateSecretVaultBiometric
@@ -2740,13 +2722,6 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
         updateState { state in
             var state = state
             state.blockForeignUsers = value
-            return state
-        }
-    }, updateEnableNovagramProxy: { value in
-        NovagramAutoProxyManager.shared.setEnabled(value, sharedContext: context.sharedContext)
-        updateState { state in
-            var state = state
-            state.enableNovagramProxy = value
             return state
         }
     }, updateChatLockMaster: { value in
@@ -3558,25 +3533,6 @@ private enum NovagramAutoDownloadStrings {
         case "ru": return "Отключает автозагрузку всех медиа (моб. сеть и Wi-Fi)"
         case "zh": return "在所有网络下关闭媒体自动下载"
         default:   return "Turns off media auto-download on all networks"
-        }
-    }
-}
-
-private enum NovagramProxyStrings {
-    static func toggleTitle(langCode: String) -> String {
-        switch langCode {
-        case "uz": return "ChitgramProxy'ni yoqish"
-        case "ru": return "Включить ChitgramProxy"
-        case "zh": return "开启 ChitgramProxy"
-        default:   return "Enable ChitgramProxy"
-        }
-    }
-    static func toggleSubtitle(langCode: String) -> String {
-        switch langCode {
-        case "uz": return "Telegram bloklangan hududlarda avtomatik ulanish"
-        case "ru": return "Автоподключение там, где Telegram заблокирован"
-        case "zh": return "在 Telegram 被封锁的地区自动连接"
-        default:   return "Automatic connection where Telegram is blocked"
         }
     }
 }

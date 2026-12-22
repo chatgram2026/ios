@@ -1,5 +1,31 @@
 # Chitgram iOS — notes for Claude (read this first)
 
+## Apple refused build 28 under guideline 5.6 (2026-12-22) — read before adding anything
+
+"Features that appear to have been intentionally hidden during review." Apple named no feature (its own wording was
+not seen here, only a summary). What the build had that fits, and what was done about it:
+
+- **Both automatic proxies are removed, and must not come back.** `ChitgramRegionProxy` (asked Firebase Remote
+  Config at every launch and, when the server said so and the time zone was Russia, Belarus, Iran, China or
+  Turkmenistan, added a SOCKS5 proxy and switched it on, with no setting on any screen) and Novagram's `AutoProxy`
+  module (Russia detector, "Enable ChitgramProxy" switch, a button on the login screen; dormant without a list). A
+  reviewer in the United States could never see either, and the first could be switched on from a server after
+  approval: that is exactly what 5.6 names. Telegram's own proxy settings (the user types a server) stay. Android
+  keeps its region proxy.
+- **The rule from now on:** nothing in the iOS app may be switched on or off by a server, a region, a date or the
+  account's phone number unless the person looking at the app can see and reach it on any phone. What a server does
+  decide (the owner's notices from the channel pin, the search ad, badges, Premium prices) is told to Apple in the
+  review notes.
+- **Demo login** works as on Android (`DemoNumber`): the first code the owner's server gives is entered at once.
+  Build 28 kept that first code only as a "baseline" and waited for a different one, which the owner's server never
+  gives (each code once, then 404), so the reviewer's login very probably hung for 90 s and failed. Nothing is hidden
+  for the demo number any more ("Didn't get the code?" stays) and the alert no longer says "For App Store reviewers
+  only". The Codemagic group needs `CHITGRAM_DEMO_PHONE` and `CHITGRAM_DEMO_CODE_URL` (Android's `DEMO_PHONE_NUMBER`
+  and `DEMO_CODE_URL`); whether it has them was never checked.
+- The neon card and the year recap no longer print "Google Play" (guideline 2.3.10).
+- None of this was compiled or run when written. Never answer Apple "nothing is hidden", and never resubmit a build
+  Apple refused.
+
 Chitgram iOS is the iOS port of **Chitgram**, an Uzbek fork of Telegram. The Android original is the source of truth
 for features: `C:\Users\shohj\Documents\Chatgram` (its own code in `TMessagesProj/src/main/java/org/fenixuz/`; read
 its `CLAUDE.md` and `README.md`). Our feature map: `docs/chitgram/feature-map.md` (on branch `chitgram-next`).
@@ -22,8 +48,8 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   API, so the hooks are unchanged; Telegram's own ads still follow the "Remove all ads" switch.
 - **Rewired to Chitgram:** demo login reads `ChitgramDemo*` Info.plist keys from the signed build's configuration
   (`NovagramDemoCodeFetcher`, timed for the owner's code server); the update check looks up this app's own listing;
-  the Rate row opens Chitgram's own App Store page (`ReviewPromptLinks.chitgramAppStoreId` = 6831325153); the proxy entry points stay hidden
-  while no proxy list is bundled (Novagram's paid list was never in the repo); brand blue is Chitgram's #0A84FF;
+  the Rate row opens Chitgram's own App Store page (`ReviewPromptLinks.chitgramAppStoreId` = 6831325153); Novagram's
+  auto-proxy is removed (2026-12-22, see the top); brand blue is Chitgram's #0A84FF;
   user-visible "Novagram" became "Chitgram" (type and module names keep `Novagram…`).
 - **Chitgram Premium is ported** (2026-11-07): `ChitgramCore` (whole), `ChitgramEngine` (Premium, cloud sync with
   Android, owner's notices, badges; started per account by `ChitgramAccountServices` from `AccountContextImpl`),
@@ -37,7 +63,7 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   bar editor (order, hidden tabs, start tab, tab names), Android's "Chitgram" section in Settings, ghost switches and
   confirmations, the tour, big files, the auto-accept chat picker, per-chat items (chat id, one-time media, join
   requests, join with all accounts), the account limit, Android's app icons, the sponsored search result and growth
-  counters, the region auto-proxy, the per-account notification switch, and the Sozlamalar screen in Android's
+  counters, the region auto-proxy (removed again on 2026-12-22, see the top), the per-account notification switch, and the Sozlamalar screen in Android's
   section order, and (2026-11-25) clock seconds, avatar-opens-profile, the tab style, the dictation mic, kept media of
   deleted messages with "Clear saved history", and the voice changer (messages and calls; `ChitgramVoice`, a tgcalls
   patch hook), and (2026-12-01, Android 1.0.15/1.0.16) the Settings section as Android now has it ("Chitgram
@@ -105,8 +131,7 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   `notificationMessages` leaves muted chats out); keyword-watch notifications follow the per-account switch and "all
   accounts" and skip the secret folder, the hit stays in the list; a read held back by ghost mode is kept and sent
   when reads are allowed again (`ChitgramGhostReads`); what asks the server starts 6 s after the app comes to the
-  screen and is cancelled when it leaves (`ChitgramAccountServices.sync`; badges 5 s, region proxy 8 s outside its
-  regions). Put new Chitgram network work into `sync`, never into that class's `init`.
+  screen and is cancelled when it leaves (`ChitgramAccountServices.sync`; badges 5 s). Put new Chitgram network work into `sync`, never into that class's `init`.
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`
   (ChitgramCore); a new shared Novagram setting needs a pair there. Badges (the blue "Ch" mark) read Firestore

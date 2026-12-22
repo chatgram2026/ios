@@ -56,7 +56,6 @@ swift_library(
         "//submodules/Novagram/AppleReview:NovagramAppleReview",
         "//submodules/Novagram/Brand:NovagramBrand",
         "//submodules/Novagram/Localization:NovagramLocalization",
-        "//submodules/Novagram/AutoProxy:NovagramAutoProxy",
         "//submodules/Novagram/BotTokenLogin:NovagramBotTokenLogin",
     ],
     visibility = [

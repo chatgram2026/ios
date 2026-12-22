@@ -14,7 +14,6 @@ import DebugSettingsUI
 import MessageUI
 import AuthenticationServices
 import NovagramAppleReview
-import NovagramAutoProxy
 import NovagramLocalization
 
 public final class AuthorizationSequencePhoneEntryController: ViewController, MFMailComposeViewControllerDelegate, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
@@ -101,12 +100,6 @@ public final class AuthorizationSequencePhoneEntryController: ViewController, MF
         
         if !otherAccountPhoneNumbers.1.isEmpty {
             self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "___close", style: .plain, target: self, action: #selector(self.cancelPressed))
-        } else if NovagramAutoProxyManager.shared.hasProxyPool, let proxyImage = UIImage(systemName: "lock.shield") {
-            // Novagram: on first login (no other accounts) the free left slot carries a NovagramProxy
-            // entry so a user in a blocked country can enable the proxy before logging in.
-            let proxyItem = UIBarButtonItem(image: proxyImage, style: .plain, target: self, action: #selector(self.novagramProxyPressed))
-            proxyItem.accessibilityLabel = "ChitgramProxy"
-            self.navigationItem.leftBarButtonItem = proxyItem
         }
         
         if let countriesConfiguration {
@@ -134,40 +127,6 @@ public final class AuthorizationSequencePhoneEntryController: ViewController, MF
     // Novagram: nav-bar bot-token icon → start the bot-token login flow (same as the old bottom text button).
     @objc private func botTokenIconPressed() {
         self.loginWithBotToken?()
-    }
-
-    // Novagram: nav-bar proxy entry → let a user in a blocked country enable NovagramProxy BEFORE
-    // login (they cannot reach the in-app Settings until they are connected). Reflects on/off state.
-    @objc private func novagramProxyPressed() {
-        let langCode = NovagramL10n.languageKey(for: self.presentationData.strings)
-        let isOn = NovagramAutoProxyManager.shared.isEnabled
-        let text: String
-        let actionTitle: String
-        switch langCode {
-        case "uz":
-            text = isOn ? "ChitgramProxy yoqilgan. Telegram bloklangan hududlarda proksi orqali ulanadi." : "Telegram bloklangan bo'lsa, proksi orqali avtomatik ulanish. Yoqilsinmi?"
-            actionTitle = isOn ? "O'chirish" : "Yoqish"
-        case "ru":
-            text = isOn ? "ChitgramProxy включён. Подключается через прокси там, где Telegram заблокирован." : "Автоподключение через прокси там, где Telegram заблокирован. Включить?"
-            actionTitle = isOn ? "Выключить" : "Включить"
-        case "zh":
-            text = isOn ? "ChitgramProxy 已开启。在 Telegram 被封锁的地区会通过代理连接。" : "在 Telegram 被封锁的地区自动通过代理连接。要开启吗？"
-            actionTitle = isOn ? "关闭" : "开启"
-        default:
-            text = isOn ? "ChitgramProxy is on. It connects through a proxy where Telegram is blocked." : "Automatically connect through a proxy where Telegram is blocked. Enable?"
-            actionTitle = isOn ? "Turn off" : "Enable"
-        }
-        let actions: [TextAlertAction] = [
-            TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
-            TextAlertAction(type: .defaultAction, title: actionTitle, action: { [weak self] in
-                guard let self = self else {
-                    return
-                }
-                NovagramAutoProxyManager.shared.setEnabled(!isOn, sharedContext: self.sharedContext)
-            })
-        ]
-        let alert = textAlertController(sharedContext: self.sharedContext, title: "ChitgramProxy", text: text, actions: actions)
-        (self.navigationController as? NavigationController)?.presentOverlay(controller: alert, inGlobal: true, blockInteraction: true)
     }
 
     // Novagram: the overlay carries its own top-left back button (it covers the nav bar),

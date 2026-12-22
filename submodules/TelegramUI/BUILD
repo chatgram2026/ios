@@ -85,7 +85,6 @@ swift_library(
         "//submodules/Novagram/UnreadReminder:NovagramUnreadReminder",
         "//submodules/Novagram/Messenger:NovagramMessenger",
         "//submodules/Novagram/Analytics:NovagramAnalytics",
-        "//submodules/Novagram/AutoProxy:NovagramAutoProxy",
         "//submodules/Novagram/Sponsored:NovagramSponsored",
         "//submodules/Novagram/ForwardEdit:NovagramForwardEdit",
         "//submodules/Novagram/CarPlay:NovagramCarPlay",

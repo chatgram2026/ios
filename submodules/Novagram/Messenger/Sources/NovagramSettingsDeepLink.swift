@@ -68,7 +68,6 @@ public enum NovagramSettingsFeature: String, CaseIterable {
     case chatLock = "chat-lock"
     case autoDownload = "auto-download"
     case sendConfirm = "send-confirm"
-    case proxy = "proxy"
 
     // Appearance
     case whiteAccent = "white-accent"

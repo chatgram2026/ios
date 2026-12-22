@@ -81,35 +81,23 @@ struct ChitgramReviewLogin {
     }
 }
 
-// Apple Review uchun demo account auto-fill.
+// The demo account's login code, the way Android's `DemoNumber` does it.
 //
-// Demo raqamni reviewer kiritsa, kod NovagramServices SDK'dan (`reviewLogin.fetchCode()`)
-// avtomatik olinadi, code entry maydoniga kiritiladi va submit qilinadi.
-// Endpoint va demo raqam faqat SDK binary'sida (masked), bu public repo'da ular yo'q.
-// Boshqa raqamlarda hech narsa qilmaydi (normal Telegram flow).
+// When the number typed on the login screen is the demo account's, the app asks the owner's server for the login
+// code, puts it into the code field and continues. Every other number takes Telegram's login untouched.
 //
-// Tuned parametrlar (CLAUDE.md §3 — real Apple rejection'lardan olingan, o'zgartirmang):
-//   pollInterval 0.5s · perRequestTimeout 15s · hardTimeout 60s
-//   consecutive-error auto-cancel: o'chirilgan (reviewer bo'sh ekranda qolmasin)
+// Chitgram (2026-12-22, after Apple's 5.6 rejection of build 28):
+//   - The FIRST code the server gives is entered at once, as on Android. Novagram's server kept returning its last
+//     code, so the first answer was only remembered as a "baseline" and a different one was awaited; the owner's
+//     server gives each code once and 404 after that, so that first answer was the only code there would ever be and
+//     the login hung until the timeout.
+//   - Nothing on the code screen is hidden for the demo number any more: "Didn't get the code?" stays, and the
+//     alert says what it is (a demo account) instead of "for App Store reviewers only".
 //
-// IMPORTANT — 2026-08-21 fix (v4): "alert bor, counter aylanadi, lekin kod kelmaydi".
-// Ikki sabab birga ishlagan:
+// `.otherSession`: when the demo account is logged in somewhere else Telegram sends the code in-app, not by SMS, and
+// the server never sees it. Then the SMS is asked for once (`auth.resendCode`).
 //
-//   1. `.otherSession` — demo akkaunt boshqa qurilmada Telegram'ga login bo'lib turgani
-//      uchun Telegram kodni SMS emas, IN-APP yuborardi. SMS-forwarder uni hech qachon
-//      ko'rmasdi, backend esa oldingi kodda qotib qolardi. Demo rejimda "Didn't get the
-//      code?" tugmasi yashirilgani uchun reviewer uchun chiqish yo'li ham yo'q edi.
-//      → Endi `codeSentToOtherSession` bo'lsa SMS'ga qayta so'rov (`auth.resendCode`)
-//        avtomatik yuboriladi va Telegram haqiqiy SMS jo'natadi.
-//
-//   2. Baseline gate — birinchi poll'dagi qiymat "stale" deb belgilanib, undan FARQ
-//      qiladigan kod kelmaguncha hech narsa yuborilmasdi. Backend qiymati o'zgarmasa
-//      (yuqoridagi 1-holat, yoki Telegram ayni kodni qayta yuborsa) submit HECH QACHON
-//      bo'lmasdi → 60s jim timeout. Bu v2 xatosining qaytishi edi.
-//      → Endi baseline to'siq emas, afzallik: freshCodeGrace (8s) ichida yangi kod
-//        kelsa uni, kelmasa backend'dagi mavjud kodni yuboramiz.
-//
-// UI: native UIAlertController. "Cancel auto-fill" tugma manual kiritish uchun.
+// UI: a plain UIAlertController; its button stops the automatic entry so the code can be typed by hand.
 
 public enum NovagramDemoCodeFetcher {
     // Bitta so'rov timeout'i SharedState bilan bir xil (15s).
@@ -173,8 +161,6 @@ public enum NovagramDemoCodeFetcher {
         private var consecutiveErrors = 0       // faqat log/telemetry uchun, auto-cancel uchun emas
         private var capturedCode: String?       // prewarm paytida kelgan kod, hali UI'ga yuborilmagan
         private var lastSubmittedCode: String?  // qayta yubormaslik uchun
-        private var baselineCode: String?       // prewarm boshida backend'da turgan kod — yangiroq kodni afzal ko'rish uchun
-        private var baselineCaptured = false    // birinchi poll baseline'ni qayd etgach true
         private var smsFallbackRequested = false // .otherSession uchun SMS resend bir marta so'raladi
         private var submittedAny = false        // kamida bitta kod yuborildi (alert yopilgan)
         private var fetchTask: Task<Void, Never>?
@@ -199,11 +185,6 @@ public enum NovagramDemoCodeFetcher {
         private let pollInterval: TimeInterval = 6.0   // sec between poll attempts
         static let perRequestTimeout: TimeInterval = 35
         private let hardTimeout: TimeInterval = 90     // sec from prewarmStart
-        // Backend oxirgi kodni saqlab turadi, shuning uchun birinchi poll odatda OLDINGI
-        // kodni qaytaradi. Shuncha soniya davomida baseline'dan FARQ qiladigan (yangi kelgan)
-        // kodni kutamiz; keyin saqlangan kodni baribir yuboramiz — Telegram ko'pincha ayni
-        // kodni qayta yuboradi, ya'ni saqlangan kod joriy kod bo'lib chiqadi.
-        private let freshCodeGrace: TimeInterval = 8
         // Birinchi kod yuborilgandan KEYINGI jim kuzatuv oynasi. Alert allaqachon yopilgan,
         // ya'ni reviewer hech narsa kutmayapti — biz orqa fonda kuzatib turamiz va kechikkan
         // SMS kelsa uni ham kiritamiz. (2026-08-21 kuzatuvi: forwarder'ga kod ba'zan
@@ -227,8 +208,6 @@ public enum NovagramDemoCodeFetcher {
                 self.consecutiveErrors = 0
                 self.capturedCode = nil
                 self.lastSubmittedCode = nil
-                self.baselineCode = nil
-                self.baselineCaptured = false
                 self.smsFallbackRequested = false
                 self.submittedAny = false
                 self.delivered = false
@@ -268,11 +247,9 @@ public enum NovagramDemoCodeFetcher {
                     self.performFetch()
                 }
 
-                // Telegram kodni boshqa faol sessiyaga (in-app) yuborgan bo'lsa, SMS-forwarder
-                // uni ko'rmaydi va backend eski kodda qotib qoladi. Reviewer "Didn't get the
-                // code?" tugmasini ko'rmaydi (demo rejimda yashiringan), shuning uchun SMS'ga
-                // qayta so'rovni o'zimiz yuboramiz — bu Telegram'ni haqiqiy SMS jo'natishga
-                // majbur qiladi va forwarder joriy kodni oladi.
+                // Telegram kodni boshqa faol sessiyaga (in-app) yuborgan bo'lsa, server uni
+                // ko'rmaydi. Shuning uchun SMS'ga qayta so'rovni bir marta o'zimiz yuboramiz —
+                // Telegram haqiqiy SMS jo'natadi va server joriy kodni oladi.
                 if codeSentToOtherSession, !self.smsFallbackRequested, let requestSmsFallback = requestSmsFallback {
                     self.smsFallbackRequested = true
                     #if DEBUG
@@ -291,11 +268,11 @@ public enum NovagramDemoCodeFetcher {
                 // bo'lsa qayta ko'rsatmaymiz).
                 if self.alert == nil, !self.submittedAny {
                     let alert = UIAlertController(
-                        title: "Demo Mode",
-                        message: "Fetching verification code. This usually takes 2-10 seconds.",
+                        title: "Demo account",
+                        message: "This account is a demo account for testing the application.\n\nGetting the login code...",
                         preferredStyle: .alert
                     )
-                    alert.addAction(UIAlertAction(title: "Cancel auto-fill", style: .cancel) { [weak self] _ in
+                    alert.addAction(UIAlertAction(title: "Enter the code myself", style: .cancel) { [weak self] _ in
                         self?.cancel()
                     })
                     presenter.present(alert, animated: true)
@@ -326,7 +303,7 @@ public enum NovagramDemoCodeFetcher {
             guard !self.delivered, !self.cancelled else { return }
             guard let start = self.prewarmStart else { return }
             let elapsed = Int(Date().timeIntervalSince(start))
-            self.alert?.message = "Fetching verification code... \(elapsed)s elapsed\n\nFor App Store reviewers only.\nTap 'Cancel auto-fill' for manual entry."
+            self.alert?.message = "This account is a demo account for testing the application.\n\nGetting the login code... \(elapsed)s"
         }
 
         private func performFetch() {
@@ -382,58 +359,29 @@ public enum NovagramDemoCodeFetcher {
                     }
                     self.consecutiveErrors = 0
 
-                    // ACCEPTANCE LOGIC — backend bergan kodni SUBMIT qilamiz (v3 doktrinasi,
-                    // CLAUDE.md §3: "stale-baseline check: disabled").
-                    // Baseline endi TO'SIQ emas, faqat afzallik ko'rsatkichi:
-                    //   - baseline'dan farq qilgan kod = shu login uchun kelgan yangi SMS → darhol yuboramiz.
-                    //   - freshCodeGrace (8s) ichida o'zgarish bo'lmasa = Telegram ayni kodni qayta
-                    //     yuborgan (yoki backend allaqachon joriy kodni saqlayapti) → saqlangan
-                    //     kodni baribir yuboramiz.
-                    // Eski v2 xatosi shu yerda edi: baseline'ni butunlay bloklash. Backend qiymati
-                    // o'zgarmasa hech qachon submit bo'lmasdi va reviewer 60s jim ekranda qolardi.
-                    // lastSubmittedCode — bir kod ikki marta yuborilmasligi uchun guard.
-                    if !self.baselineCaptured {
-                        self.baselineCaptured = true
-                        self.baselineCode = code
-                        #if DEBUG
-                        print("[NovagramDemoLogin] baseline recorded (\(code ?? "<empty>")) — preferring a fresher code for \(self.freshCodeGrace)s")
-                        #endif
-                        self.schedulePoll()
+                    // Chitgram: the first code the server gives is the code (Android `DemoNumber.getSmsCode`). The
+                    // server gives each code once, so there is nothing to compare it with and nothing to wait for.
+                    // lastSubmittedCode keeps one code from being entered twice.
+                    if let code = code, code != self.lastSubmittedCode {
+                        if self.alert != nil || self.applyCode != nil {
+                            // The code screen is open: enter it now.
+                            self.deliver(code)
+                        } else {
+                            // The code screen is not open yet: keep it for `attachUI`, and go on asking in case a
+                            // newer one comes.
+                            self.capturedCode = code
+                            #if DEBUG
+                            if let start = self.prewarmStart {
+                                let elapsed = Date().timeIntervalSince(start)
+                                print("[NovagramDemoLogin] code captured during prewarm (\(code)) after \(String(format: "%.1f", elapsed))s")
+                            }
+                            #endif
+                            self.schedulePoll()
+                        }
                         return
                     }
 
-                    if let code = code, code != self.lastSubmittedCode {
-                        let isFresherThanBaseline = code != self.baselineCode
-                        let graceExpired: Bool
-                        if let start = self.prewarmStart {
-                            graceExpired = Date().timeIntervalSince(start) >= self.freshCodeGrace
-                        } else {
-                            graceExpired = true
-                        }
-
-                        if isFresherThanBaseline || graceExpired {
-                            if self.alert != nil || self.applyCode != nil {
-                                // UI attach qilingan — darhol submit qil.
-                                self.deliver(code)
-                            } else {
-                                // UI hali attach qilinmagan (prewarm fazada) — saqlab qo'yamiz.
-                                self.capturedCode = code
-                                #if DEBUG
-                                if let start = self.prewarmStart {
-                                    let elapsed = Date().timeIntervalSince(start)
-                                    print("[NovagramDemoLogin] code captured during prewarm (\(code)) after \(String(format: "%.1f", elapsed))s")
-                                }
-                                #endif
-                                // Prewarm fazada to'xtab qolmaymiz: keyinroq yangiroq kod
-                                // kelsa capturedCode'ni yangilaymiz (va hardTimeout ishlaydi).
-                                self.schedulePoll()
-                            }
-                            return
-                        }
-                    }
-
-                    // Kod hali baseline bilan bir xil va grace tugamagan / bo'sh / avval
-                    // submit qilingan — yana so'rov.
+                    // No code yet (or the one already entered): ask again.
                     self.schedulePoll()
                 }
             }
@@ -490,7 +438,7 @@ public enum NovagramDemoCodeFetcher {
             #endif
             self.uiTimer?.invalidate()
             self.pollTimer?.invalidate()
-            self.alert?.message = "Auto-fetch unavailable (timeout). Tap 'Cancel auto-fill' to enter the code manually."
+            self.alert?.message = "The login code did not arrive. Please enter it yourself."
             // 2 soniyadan keyin alert'ni o'zi yopamiz — manual entry ishlasin.
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
                 guard let self = self, !self.delivered else { return }

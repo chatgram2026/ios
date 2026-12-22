@@ -52,7 +52,8 @@ final class ChitgramWrappedPainter {
     private static let cx: CGFloat = 540.0
 
     private static let brand = "Chitgram"
-    private static let store = "App Store · Google Play"
+    // Android's cards name both stores; an app on the App Store may not name another platform (guideline 2.3.10).
+    private static let store = "App Store"
 
     private static let logo: UIImage? = UIImage(named: "novagram_logo")
 

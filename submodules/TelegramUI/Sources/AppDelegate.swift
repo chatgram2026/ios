@@ -5,7 +5,6 @@ import TelegramCore
 import NovagramAnalytics
 import ChitgramCore
 import ChitgramEngine
-import NovagramAutoProxy
 import NovagramMessenger
 import NovagramCarPlay
 import UserNotifications
@@ -1278,10 +1277,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 return sharedContext.currentPresentationData.with({ $0 })
             })
             let sharedApplicationContext = SharedApplicationContext(sharedContext: sharedContext, notificationManager: notificationManager, wakeupManager: wakeupManager)
-            // Chitgram: where Telegram is blocked, a proxy from the owner's list before login (Android RegionProxyManager).
-            Queue.mainQueue().async {
-                ChitgramRegionProxy.maybeAutoConnect(sharedContext: sharedContext)
-            }
             sharedApplicationContext.sharedContext.mediaManager.overlayMediaManager.attachOverlayMediaController(sharedApplicationContext.overlayMediaController)
             
             return accountManager.transaction { transaction -> (SharedApplicationContext, LoggingSettings) in
@@ -1310,14 +1305,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         |> take(1)
         |> deliverOnMainQueue).start(next: { sharedApplicationContext in
             NovagramAnalyticsManager.shared.start(sharedContext: sharedApplicationContext.sharedContext)
-        })
-
-        // Novagram Auto-Proxy — if the "Enable ChitgramProxy" toggle is on, ensure a healthy
-        // SOCKS5 proxy from the bundled list is active so Telegram is reachable where blocked.
-        _ = (self.sharedContextPromise.get()
-        |> take(1)
-        |> deliverOnMainQueue).start(next: { sharedApplicationContext in
-            NovagramAutoProxyManager.shared.start(sharedContext: sharedApplicationContext.sharedContext)
         })
 
         // Novagram Auto-Accept — Feature #45. When an authorized account is active, run the

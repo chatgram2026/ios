@@ -478,29 +478,6 @@ private func allFeatureSpecs() -> [FeatureSpec] {
                 zh: "关闭同一开关后，超出 5 个上限的置顶将不再显示（服务器上的置顶顺序不受影响，不会丢失任何内容）。"
             )
         ),
-        // 18. Novagram Proxy (auto-proxy)
-        FeatureSpec(
-            symbol: "lock.shield", color: .green,
-            title: L3(en: "Chitgram Proxy", uz: "ChitgramProxy", ru: "ChitgramProxy", zh: "ChitgramProxy"),
-            enable: L3(
-                en: "Settings → Chitgram → Protection → turn on “Enable ChitgramProxy”.",
-                uz: "Sozlamalar → Chitgram → Himoya → \"ChitgramProxy'ni yoqish\"ni yoqing.",
-                ru: "Настройки → Chitgram → Защита → включите «Включить ChitgramProxy».",
-                zh: "设置 → Chitgram → 安全防护 → 开启“启用 ChitgramProxy”。"
-            ),
-            works: L3(
-                en: "Automatically connects through a SOCKS5 proxy when Telegram is blocked in your country, using a rotating pool of proxy servers — no manual proxy address needed.",
-                uz: "Telegram sizning davlatingizda bloklangan bo'lsa, avtomatik SOCKS5 proksi orqali ulanadi — aylanma proksi serverlar to'plamidan foydalaniladi, qo'lda manzil kiritish shart emas.",
-                ru: "Автоматически подключается через SOCKS5-прокси, если Telegram заблокирован в вашей стране, используя ротацию пула прокси-серверов — вручную вводить адрес не нужно.",
-                zh: "当 Telegram 在你所在的国家或地区被封锁时，自动通过 SOCKS5 代理连接，并轮换使用代理服务器池，无需手动填写代理地址。"
-            ),
-            disable: L3(
-                en: "Turn the same switch off to connect directly again (default state — off).",
-                uz: "To'g'ridan-to'g'ri qayta ulanish uchun shu switchni o'chiring (standart holat — o'chiq).",
-                ru: "Выключите тот же переключатель, чтобы снова подключаться напрямую (состояние по умолчанию — выключено).",
-                zh: "关闭同一开关即可恢复直连（默认为关闭状态）。"
-            )
-        ),
         // 19. Block Foreign Numbers
         FeatureSpec(
             symbol: "person.crop.circle.badge.xmark", color: .orange,
