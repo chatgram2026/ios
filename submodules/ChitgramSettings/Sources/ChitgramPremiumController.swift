@@ -1001,7 +1001,9 @@ private final class ChitgramPremiumScreen: ViewController, UIScrollViewDelegate 
 
     private func perks() -> [ChitgramPremiumPerk] {
         let context = self.context
-        let count = 6
+        // Android's sixth perk, "No ads", is not here: iOS has no Chitgram ad in search (2026-12-22), so there is
+        // nothing for Premium to take away.
+        let count = 5
         return [
             ChitgramPremiumPerk(icon: "Chitgram/Perk/Badge", colors: chitgramPerkColors(0, count), title: ChitgramStrings.get(678), text: ChitgramStrings.get(679), free: ChitgramStrings.get(680), premium: ChitgramStrings.get(681), open: { [weak self] in
                 self?.openBadgePicker()
@@ -1013,8 +1015,7 @@ private final class ChitgramPremiumScreen: ViewController, UIScrollViewDelegate 
                 self?.push(chitgramKeywordWatchController(context: context))
             }),
             ChitgramPremiumPerk(icon: "Chitgram/Perk/Accounts", colors: chitgramPerkColors(3, count), title: ChitgramStrings.get(598).replacingOccurrences(of: "%2$d", with: "\(ChitgramLimits.premiumAccounts)"), text: ChitgramStrings.get(636), free: ChitgramStrings.format(644, ChitgramLimits.freeAccounts), premium: ChitgramStrings.format(644, ChitgramLimits.premiumAccounts), open: nil),
-            ChitgramPremiumPerk(icon: "Chitgram/Perk/Share", colors: chitgramPerkColors(4, count), title: ChitgramStrings.get(637), text: ChitgramStrings.get(638), free: ChitgramStrings.format(645, ChitgramLimits.freeShareBulk), premium: ChitgramStrings.format(645, ChitgramLimits.premiumShareBulk), open: nil),
-            ChitgramPremiumPerk(icon: "Chitgram/Perk/Block", colors: chitgramPerkColors(5, count), title: ChitgramStrings.get(451), text: ChitgramStrings.get(452), free: ChitgramStrings.get(646), premium: ChitgramStrings.get(451), open: nil)
+            ChitgramPremiumPerk(icon: "Chitgram/Perk/Share", colors: chitgramPerkColors(4, count), title: ChitgramStrings.get(637), text: ChitgramStrings.get(638), free: ChitgramStrings.format(645, ChitgramLimits.freeShareBulk), premium: ChitgramStrings.format(645, ChitgramLimits.premiumShareBulk), open: nil)
         ]
     }
 

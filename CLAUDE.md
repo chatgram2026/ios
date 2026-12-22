@@ -23,6 +23,14 @@ not seen here, only a summary). What the build had that fits, and what was done 
   only". The Codemagic group needs `CHITGRAM_DEMO_PHONE` and `CHITGRAM_DEMO_CODE_URL` (Android's `DEMO_PHONE_NUMBER`
   and `DEMO_CODE_URL`); whether it has them was never checked.
 - The neon card and the year recap no longer print "Google Play" (guideline 2.3.10).
+- **Nothing leaves the phone that App Privacy does not list** (owner, 2026-12-22: "fix these too"). App Privacy is
+  published with nine data types and nobody here can edit it, so the app was made to fit it: the sponsored channel
+  in search is off iOS (`NovagramSearchAds.adPeers` passes Telegram's own through; it sent the search text and the
+  user id to the ad server and showed only when the server had an ad, so a reviewer never saw it), Premium's "No
+  ads" perk went with it, and the install counter sends only "+1" (it created a document named after
+  `identifierForVendor`: a device id). `ChitgramAnalytics.swift` is what is left of `ChitgramSearchAds.swift`. The
+  `ChitgramAds*` Info.plist keys are still written by the build and read by nothing. Before the app sends anything
+  new to any server, App Privacy has to be changed first, by the owner.
 - None of this was compiled or run when written. Never answer Apple "nothing is hidden", and never resubmit a build
   Apple refused.
 - The change itself is commit 47e88cc2. Its message is wrong (it repeats 39d1a3f5's, a slip when committing); the
