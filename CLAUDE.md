@@ -25,6 +25,8 @@ not seen here, only a summary). What the build had that fits, and what was done 
 - The neon card and the year recap no longer print "Google Play" (guideline 2.3.10).
 - None of this was compiled or run when written. Never answer Apple "nothing is hidden", and never resubmit a build
   Apple refused.
+- The change itself is commit 47e88cc2. Its message is wrong (it repeats 39d1a3f5's, a slip when committing); the
+  commit after it says what it is.
 
 Chitgram iOS is the iOS port of **Chitgram**, an Uzbek fork of Telegram. The Android original is the source of truth
 for features: `C:\Users\shohj\Documents\Chatgram` (its own code in `TMessagesProj/src/main/java/org/fenixuz/`; read
